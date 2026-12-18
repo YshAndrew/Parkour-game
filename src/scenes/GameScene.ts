@@ -1,6 +1,7 @@
 /**
  * 主游戏场景：把纯逻辑关卡数据渲染成 Phaser 世界。
- * 玩法物理全部由 Platformer（自研 AABB）驱动，不依赖 Arcade Physics。
+ * 玩法物理全部由 physics-engine（Matter）驱动：GridPhysics 把瓦片变成静态刚体，
+ * Platformer（physics-player.ts）在它的固定步世界里跑角色手感状态机。
  */
 
 import Phaser from 'phaser';
@@ -9,8 +10,9 @@ import { Input, actionFor } from '../core/controls';
 import { standPos } from '../core/map-format';
 import type { LevelData } from '../core/map-format';
 import { parseLevel } from '../core/map-format';
-import type { Rect } from '../core/platformer';
-import { Platformer } from '../core/platformer';
+import { GridPhysics } from '../core/grid-physics';
+import { Platformer } from '../core/physics-player';
+import type { Rect } from '../core/physics-player';
 import { Save } from '../core/save-data';
 import type { RegisteredLevel } from '../levels/registry';
 import { LevelRegistry } from '../levels/registry';
@@ -46,6 +48,7 @@ export class GameScene extends Phaser.Scene {
   private isInfinity = false;
   private player!: Platformer;
   private playerGfx!: Phaser.GameObjects.Container;
+  private gridPhysics!: GridPhysics;
 
   private ctl = new Input();
   private coins: Coin[] = [];
@@ -123,44 +126,14 @@ export class GameScene extends Phaser.Scene {
     this.platforms = Array.from({ length: height }, (_, y) =>
       Array.from({ length: width }, (_, x) => grid[y][x] === 'platform'),
     );
+    // 把 # / = 两套格栅交给 physics-engine：实心块合并成静态刚体，单向平台动态开关碰撞
+    this.gridPhysics = new GridPhysics(
+      width,
+      height,
+      (x, y) => this.solids[y]?.[x] === true,
+      (x, y) => this.platforms[y]?.[x] === true,
+    );
   }
-
-  private rectHitsGrid(r: Rect, grid: boolean[][]) {
-    const x0 = Math.floor(r.x / TILE);
-    const y0 = Math.floor(r.y / TILE);
-    const x1 = Math.floor((r.x + r.w - 0.01) / TILE);
-    const y1 = Math.floor((r.y + r.h - 0.01) / TILE);
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
-        if (grid[y]?.[x]) return true;
-      }
-    }
-    return false;
-  }
-
-  private isSolid = (r: Rect) => {
-    // 只判定静态网格：移动平台是单向平台，不做实体碰撞（否则会被顶/压穿模）
-    return this.rectHitsGrid(r, this.solids);
-  };
-
-  private oneWayTop = (r: Rect): number | null => {
-    const x0 = Math.floor(r.x / TILE);
-    const x1 = Math.floor((r.x + r.w - 0.01) / TILE);
-    const y0 = Math.floor(r.y / TILE);
-    const y1 = Math.floor((r.y + r.h - 0.01) / TILE);
-    let top: number | null = null;
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
-        if (this.platforms[y]?.[x]) {
-          const t = y * TILE;
-          if (top === null || t < top) top = t;
-        }
-      }
-    }
-    // 移动平台不参与单向落脚判定：落脚完全由 updateMovers 的载人判定负责
-    // （单向实体碰撞已移除，平台体会从玩家身上扫过而不产生 push-out）
-    return top;
-  };
 
   // ---------- 视觉 ----------
 
@@ -270,7 +243,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private buildPlayer() {
-    this.player = new Platformer(this.level.spawn.x, this.level.spawn.y);
+    this.player = new Platformer(this.gridPhysics, this.level.spawn.x, this.level.spawn.y);
     this.respawnPoint = { ...this.level.spawn };
 
     const body = this.add.rectangle(0, 0, PLAYER.width, PLAYER.height, 0xffcd75);
@@ -394,7 +367,8 @@ export class GameScene extends Phaser.Scene {
     };
     this.ctl.clearJust();
 
-    this.player.step(inp, dt, { isSolid: this.isSolid, oneWayTop: this.oneWayTop });
+    // physics-engine 固定 60Hz 步进：传入渲染帧间隔（ms），内部按累加器执行 0~N 步
+    this.player.step(inp, dt * 1000);
 
     this.playerGfx.setPosition(this.player.cx, this.player.cy);
     this.playerGfx.setScale(this.player.facing, 1);

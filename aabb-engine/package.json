@@ -1,0 +1,24 @@
+{
+  "name": "parkour-aabb-engine",
+  "version": "1.0.0",
+  "description": "Standalone 2D AABB platformer character engine extracted from Parkour-game: momentum running, coyote time, jump buffer, variable jump height, wall slide/wall jump, 8-direction dash, one-way platforms and moving-platform friendly collision queries. Pure logic, zero dependencies.",
+  "main": "./aabb-engine.js",
+  "module": "./aabb-engine.mjs",
+  "types": "./aabb-engine.d.mts",
+  "exports": {
+    ".": {
+      "types": "./aabb-engine.d.mts",
+      "import": "./aabb-engine.mjs",
+      "require": "./aabb-engine.js",
+      "default": "./aabb-engine.js"
+    }
+  },
+  "files": [
+    "aabb-engine.js",
+    "aabb-engine.mjs",
+    "aabb-engine.d.mts",
+    "aabb-engine.d.ts",
+    "README.md"
+  ],
+  "license": "MIT"
+}

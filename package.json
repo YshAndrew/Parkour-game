@@ -9,12 +9,15 @@
     "preview": "vite preview",
     "check:maps": "node scripts/validate-maps.mjs && node scripts/simulate.mjs",
     "check:gen": "node scripts/stress-gen.mjs",
-    "gen:map": "node scripts/gen-map.mjs"
+    "gen:map": "node scripts/gen-map.mjs",
+    "check:physics": "node scripts/check-physics.mjs"
   },
   "dependencies": {
+    "matter-js": "^0.20.0",
     "phaser": "^3.90.0"
   },
   "devDependencies": {
+    "@types/matter-js": "^0.20.2",
     "typescript": "^5.9.0",
     "vite": "^7.1.0"
   }

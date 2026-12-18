@@ -1,5 +1,5 @@
 /**
- * 试玩场景：把当前网格渲染成游戏世界，用真实 Platformer 物理 + 游戏按键操作。
+ * 试玩场景：把当前网格渲染成游戏世界，用真实 physics-engine + 游戏按键操作。
  * 逻辑与 GameScene 对齐（机关判定、移动平台、检查点、传送门触发），不含存档/HUD/UI。
  * 通关或按 Esc 返回编辑器。
  */
@@ -7,8 +7,9 @@
 import Phaser from 'phaser';
 import { CAMERA, COLORS, PLAYER, TILE } from '../core/config.ts';
 import { Input, actionFor } from '../core/controls.ts';
-import { Platformer } from '../core/platformer.ts';
-import type { Rect } from '../core/platformer.ts';
+import { GridPhysics } from '../core/grid-physics.ts';
+import { Platformer } from '../core/physics-player.ts';
+import type { Rect } from '../core/physics-player.ts';
 import { standPos } from '../core/map-format.ts';
 import { paintPlayTile } from './tile-painter.ts';
 
@@ -44,6 +45,7 @@ export class PlayScene extends Phaser.Scene {
 
   private player!: Platformer;
   private playerGfx!: Phaser.GameObjects.Container;
+  private gridPhysics!: GridPhysics;
   private ctl = new Input();
   private coins: Coin[] = [];
   private checkpoints: Checkpoint[] = [];
@@ -104,38 +106,13 @@ export class PlayScene extends Phaser.Scene {
     this.platforms = Array.from({ length: this.h }, (_, y) =>
       Array.from({ length: this.w }, (_, x) => this.at(x, y) === '='),
     );
+    this.gridPhysics = new GridPhysics(
+      this.w,
+      this.h,
+      (x, y) => this.solids[y]?.[x] === true,
+      (x, y) => this.platforms[y]?.[x] === true,
+    );
   }
-
-  private rectHitsGrid(r: Rect, grid: boolean[][]) {
-    const x0 = Math.floor(r.x / TILE);
-    const y0 = Math.floor(r.y / TILE);
-    const x1 = Math.floor((r.x + r.w - 0.01) / TILE);
-    const y1 = Math.floor((r.y + r.h - 0.01) / TILE);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (grid[y]?.[x]) return true;
-    return false;
-  }
-
-  private isSolid = (r: Rect) => {
-    // 只判定静态网格：移动平台是单向平台，不做实体碰撞（否则会被顶/压穿模）
-    return this.rectHitsGrid(r, this.solids);
-  };
-
-  private oneWayTop = (r: Rect): number | null => {
-    const x0 = Math.floor(r.x / TILE);
-    const x1 = Math.floor((r.x + r.w - 0.01) / TILE);
-    const y0 = Math.floor(r.y / TILE);
-    const y1 = Math.floor((r.y + r.h - 0.01) / TILE);
-    let top: number | null = null;
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++)
-        if (this.platforms[y]?.[x]) {
-          const t = y * TILE;
-          if (top === null || t < top) top = t;
-        }
-    // 移动平台不参与单向落脚判定：落脚完全由 updateMovers 的载人判定负责
-    // （单向实体碰撞已移除，平台体会从玩家身上扫过而不产生 push-out）
-    return top;
-  };
 
   // ---------- 视觉 ----------
 
@@ -215,7 +192,7 @@ export class PlayScene extends Phaser.Scene {
         }
     this.respawnPoint = standPos(sx, sy);
 
-    this.player = new Platformer(this.respawnPoint.x, this.respawnPoint.y);
+    this.player = new Platformer(this.gridPhysics, this.respawnPoint.x, this.respawnPoint.y);
     const body = this.add.rectangle(0, 0, PLAYER.width, PLAYER.height, 0xffcd75);
     const visor = this.add.rectangle(3, -4, 4, 3, 0x1a1c2c);
     this.playerGfx = this.add.container(0, 0, [body, visor]);
@@ -289,7 +266,7 @@ export class PlayScene extends Phaser.Scene {
     };
     this.ctl.clearJust();
 
-    this.player.step(inp, dt, { isSolid: this.isSolid, oneWayTop: this.oneWayTop });
+    this.player.step(inp, dt * 1000);
 
     this.playerGfx.setPosition(this.player.cx, this.player.cy);
     this.playerGfx.setScale(this.player.facing, 1);

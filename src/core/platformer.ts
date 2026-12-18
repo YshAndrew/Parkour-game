@@ -1,4 +1,9 @@
 /**
+ * 【旧引擎 · 已不再被游戏运行时引用】
+ * 这是原来的自研 AABB 版 Platformer。它已原样抽成独立包 aabb-engine/（含 README 与类型）；
+ * 游戏现在改用 physics-engine（见 src/core/physics-player.ts + grid-physics.ts）。
+ * 本文件保留作对照，请勿删除。
+ *
  * 平台跳跃手感核心 —— 纯逻辑、与渲染解耦，便于单元测试。
  *
  * 使用方式：每帧调用 `step(input, dt, world)`，内部维护 coyote / buffer / dash / wall 状态机。

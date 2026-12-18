@@ -1,0 +1,25 @@
+{
+  "name": "physics-lab-engine",
+  "version": "1.0.0",
+  "description": "Standalone 2D rigid-body physics engine extracted from Physics Lab, tuned for 2D parkour/platformer games: fixed-step pipeline, CCD anti-tunneling, ramps/curves, ropes, serialization and collision/raycast helpers.",
+  "main": "./physics-engine.js",
+  "module": "./physics-engine.mjs",
+  "exports": {
+    ".": {
+      "import": "./physics-engine.mjs",
+      "require": "./physics-engine.js",
+      "default": "./physics-engine.js"
+    }
+  },
+  "files": [
+    "physics-engine.js",
+    "physics-engine.mjs",
+    "physics-engine.d.mts",
+    "physics-engine.d.ts",
+    "README.md"
+  ],
+  "dependencies": {
+    "matter-js": "^0.20.0"
+  },
+  "license": "MIT"
+}

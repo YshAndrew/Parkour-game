@@ -1,7 +1,8 @@
 /**
  * 关卡可通关性仿真（无头物理校验）
  * =================================
- * 直接驱动真实的 Platformer 物理类，用“带前瞻规划的 bot”实际跑一遍网格，
+ * 直接驱动真实的 Platformer（physics-engine / Matter 版，与游戏同一份物理）状态机，
+ * 用“带前瞻规划的 bot”实际跑一遍网格，
  * 确认它能零死亡触达终点传送门 E。编辑器“可通关性检查”与
  * scripts/simulate.mjs 共用这一份逻辑 —— 同一份物理、同一份 bot。
  *
@@ -15,8 +16,9 @@
  */
 
 import { PLAYER, TILE } from './config.ts';
-import { Platformer } from './platformer.ts';
-import type { FrameInput, Rect } from './platformer.ts';
+import { GridPhysics } from './grid-physics.ts';
+import { Platformer } from './physics-player.ts';
+import type { FrameInput, Rect } from './physics-player.ts';
 
 export interface SimulateResult {
   reached: boolean;
@@ -27,17 +29,18 @@ export interface SimulateResult {
   spawnEmbedded: boolean;
 }
 
-const DT = 1 / 60;
+const DT_MS = 1000 / 60; // 与 physics-engine 固定步长一致
 
 interface World {
   W: number;
   H: number;
   at: (x: number, y: number) => string;
-  isSolid: (r: Rect) => boolean;
-  oneWayTop: (r: Rect) => number | null;
+  /** 仅用于出生点嵌入检查（纯网格查询，不参与物理） */
+  solidAt: (r: Rect) => boolean;
   hazardAt: (r: Rect) => boolean;
   bounceAt: (r: Rect) => boolean;
   exits: { x: number; y: number }[];
+  physics: GridPhysics;
 }
 
 function buildWorld(rows: string[]): World {
@@ -62,27 +65,19 @@ function buildWorld(rows: string[]): World {
     }
   }
 
+  // physics-engine 世界：'#' → 静态实心刚体；'=' → 动态开关的单向平台刚体
+  const physics = new GridPhysics(
+    W,
+    H,
+    (x, y) => at(x, y) === '#',
+    (x, y) => at(x, y) === '=',
+  );
+
   return {
     W,
     H,
     at,
-    isSolid: (r) => {
-      return hits(r, (c) => c === '#');
-    },
-    oneWayTop: (r) => {
-      const x0 = Math.floor(r.x / TILE);
-      const x1 = Math.floor((r.x + r.w - 0.01) / TILE);
-      const y0 = Math.floor(r.y / TILE);
-      const y1 = Math.floor((r.y + r.h - 0.01) / TILE);
-      let top: number | null = null;
-      for (let y = y0; y <= y1; y++)
-        for (let x = x0; x <= x1; x++)
-          if (at(x, y) === '=') {
-            const t = y * TILE;
-            if (top === null || t < top) top = t;
-          }
-      return top;
-    },
+    solidAt: (r) => hits(r, (c) => c === '#'),
     hazardAt: (r) => {
       // 与 GameScene.checkHazards 同口径：尖刺只取下方 8px、岩浆取下方 12px（避免整格误判）
       const x0 = Math.floor(r.x / TILE);
@@ -102,18 +97,15 @@ function buildWorld(rows: string[]): World {
     },
     bounceAt: (r) => hits(r, (c) => c === 'B'),
     exits,
+    physics,
   };
 }
 
-// ---------- 角色：直接用真实 Platformer ----------
-
-function clonePlayer(p: Platformer): Platformer {
-  const c = Object.create(Platformer.prototype) as Platformer;
-  return Object.assign(c, p, { body: { ...p.body } });
-}
+// ---------- 角色：直接用真实 Platformer（physics-engine 版） ----------
 
 function stepPlayer(p: Platformer, input: FrameInput, world: World) {
-  p.step(input, DT, world);
+  // physics-engine 固定步：DT_MS = 1000/60，一次调用恰好一个固定步
+  p.step(input, DT_MS);
   const b = p.body;
   // 危险 / 弹跳（与 GameScene.checkHazards 一致的口径）
   if (world.bounceAt({ x: b.x, y: b.y + b.h - 8, w: b.w, h: 8 }) && b.vy >= 0) {
@@ -145,7 +137,7 @@ function drive(p: Platformer, world: World, plan: Plan, f: number): FrameInput {
     left: false,
     right: true,
     up: false,
-    jumpHeld: f * DT < plan.hold,
+    jumpHeld: (f * DT_MS) / 1000 < plan.hold,
     jumpPressed: plan.hold > 0 && f === 0,
     dashPressed: rescue || (!!plan.dash && f === 0),
     down: false,
@@ -175,19 +167,29 @@ function spikeGapAhead(b: Rect, world: World): number | null {
   return null;
 }
 
+/**
+ * 前瞻一个候选策略：在同一个 physics-engine 世界里推演，结束后用快照回溯。
+ * （旧版这里 Object.create 克隆 Platformer；Matter 刚体不能这样共享，改为 snapshot/restore）
+ */
 function lookahead(start: Platformer, world: World, plan: Plan, frames = 110) {
-  const c = clonePlayer(start);
+  const snap = start.snapshot();
+  let out = { safe: false, x: start.body.x, y: start.body.y, landed: false };
   for (let f = 0; f < frames; f++) {
-    stepPlayer(c, drive(c, world, plan, f), world);
-    if (isDead(c)) return { safe: false, x: c.body.x, y: c.body.y, landed: false };
-    if (c.body.onGround && f > 3) {
+    stepPlayer(start, drive(start, world, plan, f), world);
+    if (isDead(start)) {
+      out = { safe: false, x: start.body.x, y: start.body.y, landed: false };
+      break;
+    }
+    if (start.body.onGround && f > 3) {
       // 决策死区：落在“尖刺前 1~2 格”时，站原地起跳必擦刺 —— 拒绝该落点
-      const d = spikeGapAhead(c.body, world);
-      if (d !== null && d < 6) return { safe: false, x: c.body.x, y: c.body.y, landed: false };
-      return { safe: !world.hazardAt(c.body), x: c.body.x, y: c.body.y, landed: true };
+      const d = spikeGapAhead(start.body, world);
+      if (d !== null && d < 6) out = { safe: false, x: start.body.x, y: start.body.y, landed: false };
+      else out = { safe: !world.hazardAt(start.body), x: start.body.x, y: start.body.y, landed: true };
+      break;
     }
   }
-  return { safe: false, x: c.body.x, y: c.body.y, landed: false };
+  start.restore(snap);
+  return out;
 }
 
 // 候选策略：按住跳跃键的时长 × 是否冲刺（hold=0 表示直接走下去）
@@ -198,7 +200,7 @@ for (const hold of [0, 0.08, 0.16, 0.26, 0.5]) {
 }
 
 function runBot(world: World, spawn: { x: number; y: number }) {
-  const p = new Platformer(0, 0);
+  const p = new Platformer(world.physics, spawn.x, spawn.y);
   p.respawn(spawn.x, spawn.y);
 
   let maxX = p.body.x;
@@ -249,26 +251,28 @@ function runBot(world: World, spawn: { x: number; y: number }) {
     if (chosen) {
       const chosenRes = results.find((v) => v.plan === chosen)!.r;
       const canProgressFrom = (pos: { x: number; y: number }) => {
-        const probe = clonePlayer(p);
-        probe.body.x = pos.x;
-        probe.body.y = pos.y;
-        probe.body.vy = 0;
-        probe.body.onGround = true;
-        probe.clearJumpBuffer();
+        const snap = p.snapshot();
+        p.body.x = pos.x;
+        p.body.y = pos.y;
+        p.body.vy = 0;
+        p.body.onGround = true;
+        p.clearJumpBuffer();
+        p.syncBody();
         const atExit = world.exits.some(
           (e) =>
-            probe.body.x < e.x + 6 &&
-            probe.body.x + probe.body.w > e.x - 6 &&
-            probe.body.y < e.y + 10 &&
-            probe.body.y + probe.body.h > e.y - 10,
+            p.body.x < e.x + 6 &&
+            p.body.x + p.body.w > e.x - 6 &&
+            p.body.y < e.y + 10 &&
+            p.body.y + p.body.h > e.y - 10,
         );
-        return (
+        const ok =
           atExit ||
           PLANS.some((plan) => {
-            const r = lookahead(probe, world, plan);
+            const r = lookahead(p, world, plan);
             return r.safe && r.landed && r.x > pos.x + 2;
-          })
-        );
+          });
+        p.restore(snap);
+        return ok;
       };
       if (!canProgressFrom(chosenRes)) {
         const alts = progress
@@ -356,7 +360,7 @@ export function simulateGrid(rows: string[]): SimulateResult {
     w: PLAYER.width,
     h: PLAYER.height,
   };
-  if (world.isSolid(spawnRect)) {
+  if (world.solidAt(spawnRect)) {
     return { reached: false, deaths: 0, maxX: 0, trace: [], reason: '出生点嵌在方块里', spawnEmbedded: true };
   }
 

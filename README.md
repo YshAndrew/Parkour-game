@@ -2,6 +2,7 @@
 
 一个 HTML5 像素风横版平台跑酷游戏（Phaser 3 + TypeScript + Vite）。
 **地图是纯 ASCII 文本，加一张新地图 = 新建一个 .ts 文件，不用改任何其他代码。**
+物理引擎是根目录的 [`physics-engine/`](physics-engine/)（Matter.js 刚体 + 固定 60Hz 步进）。
 
 ## 快速开始
 
@@ -10,6 +11,7 @@ npm install
 npm run dev          # 打开 http://localhost:5173（游戏）；editor.html 是地图编辑器
 npm run build        # 生产构建（输出到 dist/，可直接丢到任意静态服务器）
 npm run check:maps   # 校验所有地图：结构（必须全过）+ 可通关性仿真（参考）
+npm run check:physics # physics-engine 接入回归（落地/跳跃/单向平台/冲刺）
 npm run gen:map      # 自动生成一张地图（难度 0.5，见下文「自动生成地图」）
 ```
 
@@ -98,7 +100,7 @@ npm run check:maps
 两个脚本各管一件事：
 
 - `scripts/validate-maps.mjs` —— 结构检查：出生点数量、是否有终点、`S/E/C` 是否有落脚点、`B/^/~` 下方是否实心（校验逻辑在 `src/core/validate.ts`，生成器也复用同一套规则）。
-- `scripts/simulate.mjs` —— **可通关性仿真**：在 Node 里用与游戏完全一致的物理规则跑一个会跳/二段跳/蹬墙跳/冲刺的 bot，报告它能否到达终点（逻辑在 `src/core/simulate.ts`）。地图画错断层时它会直接指出 bot 卡在哪一格。**注意**：bot 对平地尖刺有决策死区，尖刺图可能报 bot 死亡，属 bot 局限——结构通过即合格。
+- `scripts/simulate.mjs` —— **可通关性仿真**：在 Node 里用与游戏完全一致的物理规则（physics-engine / Matter）跑一个会跳/二段跳/蹬墙跳/冲刺的 bot，报告它能否到达终点（逻辑在 `src/core/simulate.ts`）。地图画错断层时它会直接指出 bot 卡在哪一格。**注意**：bot 对平地尖刺有决策死区，尖刺图可能报 bot 死亡，属 bot 局限——结构通过即合格。
 
 > 说明：`simulate.mjs` 把移动平台按"停在中心位置"的静态实体处理，所以移动平台只适合当可选路线，别设计成唯一通道。
 
@@ -131,7 +133,7 @@ npm run dev
 | 撤销 | `Ctrl+Z`（最多 60 步） |
 | 试玩 / 返回 | 点「试玩」进入；试玩中 `Esc` 返回编辑、`R` 重开 |
 
-试玩按键与游戏完全一致：`←` `→` / `A` `D` 移动、`空格` `↑` `W` 跳、`Shift` `Z` 冲刺、`↓`+跳 下穿单向平台。试玩用**真实的 `Platformer` 物理 + 与 GameScene 相同的机关判定**（尖刺 / 岩浆 / 弹跳板 / 加速带 / 移动平台 / 检查点 / 终点门），所见即所得；移动平台与仿真口径一致按"中心静止"处理，只能当可选路线。
+试玩按键与游戏完全一致：`←` `→` / `A` `D` 移动、`空格` `↑` `W` 跳、`Shift` `Z` 冲刺、`↓`+跳 下穿单向平台。试玩用**真实的 `Platformer`（physics-engine）物理 + 与 GameScene 相同的机关判定**（尖刺 / 岩浆 / 弹跳板 / 加速带 / 移动平台 / 检查点 / 终点门），所见即所得；移动平台与仿真口径一致按"中心静止"处理，只能当可选路线。
 
 ### 载入与保存
 
@@ -220,7 +222,9 @@ src/
 │   ├── config.ts         所有手感 / 尺寸常量（调手感只改这里）
 │   ├── controls.ts       按键映射
 │   ├── map-format.ts     地图格式、字符表、解析器、standPos()
-│   ├── platformer.ts     平台跳跃状态机（AABB 碰撞 + 土狼时间 + 冲刺…）
+│   ├── grid-physics.ts   physics-engine 世界搭建（# 实心 → 静态刚体；= 单向平台动态开关）
+│   ├── physics-player.ts Platformer（physics-engine 版：固定 60Hz + 原手感状态机）
+│   ├── platformer.ts     旧版自研 AABB 引擎（保留对照；已抽到 aabb-engine/，运行时不引用）
 │   ├── simulate.ts       可通关性仿真（模拟 bot 逐帧推进，check:maps 与自动生成器复用）
 │   ├── validate.ts       地图结构校验（S/E/落脚/坐实心，check:maps 与自动生成器复用）
 │   └── save-data.ts      localStorage 存档（最佳成绩 / 解锁进度）
@@ -237,7 +241,25 @@ src/
 ```
 
 分层原则：**玩法规则在 `core/`（纯 TS，无 Phaser 依赖），渲染在 `scenes/`，界面在 `ui/`。**
-物理是自研 AABB，没有用 Arcade Physics，方便完全掌控手感。
+物理用的是根目录的 `physics-engine/`（不是 Phaser Arcade Physics）。旧版自研 AABB 引擎没删，已原样抽成独立包 `aabb-engine/`，详见下节。
+
+## 物理引擎：physics-engine（新）与 aabb-engine（旧，已抽出）
+
+| 路径 | 说明 |
+| --- | --- |
+| `physics-engine/` | **新引擎本体**：`physics-engine.js`（UMD）/ `.mjs`（ESM）/ README / package.json，直接拷自作者独立做的 2D 刚体引擎（Matter.js）。项目补了 `physics-engine.d.mts` 类型声明 |
+| `aabb-engine/` | **旧引擎独立包**：把原来 `src/core/platformer.ts` 的 Platformer 手感状态机 + config 的 PLAYER 参数原样抽出（README / package.json / UMD + ESM / 类型声明，零依赖），与旧版 4000 步随机输入对比 body/state/facing 零差异 |
+| `src/core/grid-physics.ts` | 把地图网格交给 physics-engine：`#` 实心格按贪心矩形合并成静态刚体；`=` 单向平台每行一段刚体，每个固定步前按玩家位置用 collisionFilter 开/关碰撞（下方向上可穿，下落可站，↓+跳 dropping 时关掉）|
+| `src/core/physics-player.ts` | `Platformer`（physics-engine 版）：手感状态机顺序照旧（加速度/土狼时间/跳跃缓冲/可变跳高/墙滑/蹬墙跳/8 向冲刺/超级冲刺），碰撞和重力改由引擎做——每固定步 `setPosition/setVelocityPx` → `world.step()` → 读回位置、速度、`world.contacts()` 法线判定 onGround/onWall |
+| `src/core/platformer.ts` | 旧引擎原始文件（保留，不被运行时引用）|
+
+- 速度用引擎默认的 px/s 单位；`GRAVITY=1600` → `createWorld({ gravityPx: 1600 })`；步长固定 60Hz（帧间隔 ms 进 `Platformer.step` 的累加器）
+- `npm run check:maps` 的 bot 仿真、编辑器的可通关性仿真、`GameScene` 与编辑器试玩用同一份新 `Platformer` + `GridPhysics`；7 张关仍全部 0 死亡通关
+- bot 的 lookahead 以前用 `Object.create` 克隆角色；Matter 刚体不能共享，改成同世界内 `snapshot()/restore()` 回溯
+- **CCD 说明**：`physics-engine` 的 `antiTunneling` 扫掠会把「每步主动写速度顶墙」的正常接触误判成穿透并回退位置（贴墙起跳会被钉住）。本游戏在 `grid-physics.ts` 中把它关闭（`antiTunneling: false`，原因写在注释里）；上限速度 720px/s = 12px/步 < 16px 瓦片，60Hz 原生求解足够。引擎的 isGrounded / contacts / raycast / 固定步管线等仍在使用
+- 移动平台 M/m 还是游戏层的单向载人判定（`updateMovers`，不进刚体碰撞），行为与之前一致
+- 添加了依赖 `matter-js`（^0.20.0，physics-engine 的 package.json 里就要求它）和 `@types/matter-js`（dev）
+
 
 > 自动生成器 `scripts/gen-map.mjs` 与校验脚本 `scripts/validate-maps.mjs` / `scripts/simulate.mjs` 同为纯 Node 工具，不参与游戏运行时。
 
