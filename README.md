@@ -24,13 +24,15 @@ npm run gen:map      # 自动生成一张地图（难度 0.5，见下文「自�
 | 动作             | 按键                        |
 | ---------------- | --------------------------- |
 | 左右移动         | `←` `→` / `A` `D` |
-| 跳跃 / 二段跳    | `Space` `↑` `W`      |
-| 冲刺（可冲刺跳） | `Shift` `Z`             |
+| 跳跃             | `C`                     |
+| 冲刺（可冲刺跳） | `X`（按方向键决定冲哪） |
 | 下穿单向平台     | `↓` + 跳                 |
 | 暂停             | `Esc`                     |
 | 原地重开         | `R`                       |
 
-手感细节：土狼时间 0.09s、跳跃缓冲 0.1s、可变跳高（松键截断）、蹬墙滑行 + 蹬墙跳、冲刺带无敌帧位移、落地/蹬墙粒子与镜头轻震。
+> 键位可在「设置」里重绑（点击按键再按新键，Esc 取消）。
+
+手感细节：土狼时间 0.09s、跳跃缓冲 0.1s、可变跳高（松键截断）、蹬墙滑行 + 蹬墙跳、方向键制冲刺（可下冲触地弹射超级冲刺）、死亡粒子与镜头轻震。
 
 ## 加一张地图(parkour-map-maker.SKILL为ai生成地图技能)
 
@@ -133,7 +135,7 @@ npm run dev
 | 撤销 | `Ctrl+Z`（最多 60 步） |
 | 试玩 / 返回 | 点「试玩」进入；试玩中 `Esc` 返回编辑、`R` 重开 |
 
-试玩按键与游戏完全一致：`←` `→` / `A` `D` 移动、`空格` `↑` `W` 跳、`Shift` `Z` 冲刺、`↓`+跳 下穿单向平台。试玩用**真实的 `Platformer`（physics-engine）物理 + 与 GameScene 相同的机关判定**（尖刺 / 岩浆 / 弹跳板 / 加速带 / 移动平台 / 检查点 / 终点门），所见即所得；移动平台与仿真口径一致按"中心静止"处理，只能当可选路线。
+试玩按键与游戏完全一致：`←` `→` / `A` `D` 移动、`C` 跳、`X` 冲刺、`↓`+跳 下穿单向平台。试玩用**真实的 `Platformer`（physics-engine）物理 + 与 GameScene 相同的机关判定**（尖刺 / 岩浆 / 弹跳板 / 加速带 / 移动平台 / 检查点 / 终点门），所见即所得；移动平台与仿真口径一致按"中心静止"处理，只能当可选路线。
 
 ### 载入与保存
 
@@ -234,7 +236,8 @@ src/
 ├── editor/               独立地图编辑器（入口 editor.html：瓦片调色板 / 画布 / 属性面板 / 实时校验仿真 / 试玩 / 三选一保存）
 ├── scenes/
 │   ├── BootScene.ts
-│   └── GameScene.ts      把逻辑关卡渲染成 Phaser 世界
+│   ├── LevelWorld.ts      ★ 共享关卡世界：碰撞/实体/机关/死亡通关流程（游戏与编辑器试玩共用）
+│   └── GameScene.ts      把逻辑关卡渲染成 Phaser 世界（视觉/相机/输入/UI 事件）
 ├── ui/ui.ts              DOM 覆盖层：菜单 / 选关 / 暂停 / 结算 / HUD
 ├── style.css
 └── main.ts               入口 + UI 与场景的事件桥接（含无限模式状态机：生成 → 通关 → 下一张随机图）
@@ -252,9 +255,10 @@ src/
 | `src/core/grid-physics.ts` | 把地图网格交给 physics-engine：`#` 实心格按贪心矩形合并成静态刚体；`=` 单向平台每行一段刚体，每个固定步前按玩家位置用 collisionFilter 开/关碰撞（下方向上可穿，下落可站，↓+跳 dropping 时关掉）|
 | `src/core/physics-player.ts` | `Platformer`（physics-engine 版）：手感状态机顺序照旧（加速度/土狼时间/跳跃缓冲/可变跳高/墙滑/蹬墙跳/8 向冲刺/超级冲刺），碰撞和重力改由引擎做——每固定步 `setPosition/setVelocityPx` → `world.step()` → 读回位置、速度、`world.contacts()` 法线判定 onGround/onWall |
 | `src/core/platformer.ts` | 旧引擎原始文件（保留，不被运行时引用）|
+| `src/scenes/LevelWorld.ts` | ★ 共享关卡世界（`GameScene` / 编辑器试玩共用）：持有 `GridPhysics` 世界与 `Platformer`，负责碰撞网格搭建、实体机关判定、死亡/通关流程 |
 
 - 速度用引擎默认的 px/s 单位；`GRAVITY=1600` → `createWorld({ gravityPx: 1600 })`；步长固定 60Hz（帧间隔 ms 进 `Platformer.step` 的累加器）
-- `npm run check:maps` 的 bot 仿真、编辑器的可通关性仿真、`GameScene` 与编辑器试玩用同一份新 `Platformer` + `GridPhysics`；7 张关仍全部 0 死亡通关
+- `npm run check:maps` 的 bot 仿真、编辑器的可通关性仿真、`LevelWorld`（GameScene 与编辑器试玩共用）与 `simulate.ts` 用同一份新 `Platformer` + `GridPhysics`；7 张关仍全部 0 死亡通关
 - bot 的 lookahead 以前用 `Object.create` 克隆角色；Matter 刚体不能共享，改成同世界内 `snapshot()/restore()` 回溯
 - **CCD 说明**：`physics-engine` 的 `antiTunneling` 扫掠会把「每步主动写速度顶墙」的正常接触误判成穿透并回退位置（贴墙起跳会被钉住）。本游戏在 `grid-physics.ts` 中把它关闭（`antiTunneling: false`，原因写在注释里）；上限速度 720px/s = 12px/步 < 16px 瓦片，60Hz 原生求解足够。引擎的 isGrounded / contacts / raycast / 固定步管线等仍在使用
 - 移动平台 M/m 还是游戏层的单向载人判定（`updateMovers`，不进刚体碰撞），行为与之前一致
@@ -279,4 +283,4 @@ src/
 ## 已知取舍
 
 - 终点门触发框高 30px：贴地跑进去必定触发，但高空满跳可能从门上方飞过（继续向右跑回去即可）。
-- 逻辑层与渲染层是"每帧同步位置"的简单关系，角色没有逐帧动画（像素方块 + 变色表示状态），要换成精灵图的话改 `GameScene.buildPlayer` 即可。
+- 逻辑层与渲染层是"每帧同步位置"的简单关系，角色没有逐帧动画（像素方块 + 变色表示状态），要换成精灵图的话改 `LevelWorld.buildPlayer` 即可。
