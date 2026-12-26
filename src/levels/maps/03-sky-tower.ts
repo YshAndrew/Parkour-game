@@ -8,9 +8,12 @@ import type { LevelData } from '../../core/map-format';
  */
 const level: LevelData = {
   meta: {
+    theme: 'sky',
     id: 'sky-tower',
     name: '第三关：天空之塔',
     hint: '垂直爬升，脚下是岩浆',
+    nameEn: 'Stage 3: Skyward Spire',
+    hintEn: 'Climb upward above the lava pit',
   },
   grid: [
     '................................................',

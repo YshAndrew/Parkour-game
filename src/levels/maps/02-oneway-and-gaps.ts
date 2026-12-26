@@ -9,9 +9,12 @@ import type { LevelData } from '../../core/map-format';
  */
 const level: LevelData = {
   meta: {
+    theme: 'forest',
     id: 'oneway-and-gaps',
     name: '第二关：深坑与尖刺',
     hint: '单向平台可从下方跳穿，移动平台会载着你走',
+    nameEn: 'Stage 2: Gaps & Spikes',
+    hintEn: 'Jump through one-way ledges, ride moving platforms',
   },
   grid: [
     '....................................................................',

@@ -1,0 +1,142 @@
+{
+  "schema": "generate2dmap.hibit_plate.v1",
+  "tool": {
+    "name": "hibit_plate",
+    "version": "1.0.2"
+  },
+  "hibit": "forge.hibit.v1",
+  "source": {
+    "path": "../../raw/bg_forest.png",
+    "sha256": "b03278349544543c5aa94f7c081c1ddb30cd4929c805b07248cf34f071e6ac51",
+    "bytes": 2478503,
+    "size": [
+      2047,
+      1152
+    ]
+  },
+  "size": [
+    480,
+    270
+  ],
+  "crop": [
+    0,
+    0,
+    2047,
+    1151
+  ],
+  "focus": [
+    0.5,
+    0.5
+  ],
+  "colors": 16,
+  "palette": [
+    "#10130e",
+    "#181b17",
+    "#212722",
+    "#28302b",
+    "#2b3a37",
+    "#304443",
+    "#414031",
+    "#374c4e",
+    "#405757",
+    "#5d5038",
+    "#48516e",
+    "#545d6e",
+    "#656470",
+    "#817162",
+    "#a5855f",
+    "#c69d60"
+  ],
+  "paletteGiven": false,
+  "seed": 0,
+  "smooth": 1,
+  "previewScale": 4,
+  "engine": {
+    "sampling": "nearest",
+    "pixelArt": true,
+    "note": "draw at whole-number zoom (480x270 x4 = 1920x1080); never filter the plate"
+  },
+  "warnings": [],
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "hibit_plate v1 (forge_hibit, the hi-bit studio recipe): cover crop of the painting to the plate aspect; one palette (k-means++ on luminance-weighted RGB, or a given palette); every source pixel indexed to its nearest palette colour and every plate pixel the colour covering most of its cell (majority, never a blend); forge_hibit.clean_isolated (lone pixels take the 4-neighbour majority unless 90 apart in luminance-weighted RGB); 3x3 majority smoothing passes; opaque; nearest preview only for review",
+    "notProven": [
+      "That the painting reads as the intended scene at the plate size (look at plate-x4.png at gameplay scale).",
+      "That characters and FX read against it: finish the sprites with their own palettes and look at a mock-up.",
+      "Where the walkable ground is: the tool does not find the floor line in the art."
+    ],
+    "checks": [
+      {
+        "id": "size",
+        "status": "pass",
+        "value": [
+          480,
+          270
+        ],
+        "threshold": [
+          480,
+          270
+        ]
+      },
+      {
+        "id": "opaque",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "colours",
+        "status": "pass",
+        "value": 16,
+        "threshold": 16
+      },
+      {
+        "id": "lone-pixels",
+        "status": "skipped",
+        "value": 0.00077,
+        "threshold": null,
+        "note": "share of plate pixels with no 4-neighbour of their colour (kept features: lights, stars, eyes)"
+      },
+      {
+        "id": "reduction",
+        "status": "pass",
+        "value": 4.265,
+        "threshold": 2.0,
+        "note": "painting px per plate px; under 2x the majority has little to vote"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../raw/bg_forest.png",
+        "sha256": "b03278349544543c5aa94f7c081c1ddb30cd4929c805b07248cf34f071e6ac51",
+        "bytes": 2478503
+      }
+    ],
+    "outputs": [
+      {
+        "path": "plate.png",
+        "sha256": "0645e840afdc585e95a2f3c56d6d6555a8acda41bce3f935e5cfd50cea44cfa1",
+        "bytes": 19698
+      },
+      {
+        "path": "plate-x4.png",
+        "sha256": "a73b8433e360c5d82cc05e4fd4031b62c425009d24eb6d7ada8de889a47810c7",
+        "bytes": 37427
+      },
+      {
+        "path": "palette.json",
+        "sha256": "def6654769b4511b21fad9a6eecc341f8d0e6f9e6d67421d20d8488f9e84eaf7",
+        "bytes": 788
+      },
+      {
+        "path": "shade-maps.json",
+        "sha256": "3bc947ddc0df68a5af1904c439fab371967b1950f279c1d2c4b457b11d41744b",
+        "bytes": 751
+      }
+    ],
+    "tool": {
+      "name": "hibit_plate",
+      "version": "1.0.2"
+    }
+  }
+}

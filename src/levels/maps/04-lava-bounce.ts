@@ -11,9 +11,12 @@ import type { LevelData } from '../../core/map-format';
  */
 const level: LevelData = {
   meta: {
+    theme: 'cave',
     id: 'lava-bounce',
     name: '第四关：熔岩跳跃',
     hint: '脚下是岩浆，弹跳板带你飞',
+    nameEn: 'Stage 4: Magma Springs',
+    hintEn: 'Use bounce pads to soar across magma',
   },
   grid: [
     '................................................................',

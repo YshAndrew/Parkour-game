@@ -1,0 +1,157 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.0.2"
+  },
+  "created": "2026-12-26T15:27:29.019Z",
+  "name": "moss-runner",
+  "subject": "a small hooded mountain parkour runner, full body",
+  "identity_recap": "small hooded mountain parkour runner, full body (slate-indigo hooded capelet, burnt-amber golden scarf, charcoal tunic, tan leggings, brown boots, facing right)",
+  "facing": "right",
+  "view": "side view (profile to three-quarter)",
+  "finish": "hibit",
+  "class": "hero",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 788,
+    "top_margin_px": 138,
+    "lead_px": 0,
+    "preset": "hero",
+    "subject_bbox": [
+      283,
+      138,
+      741,
+      926
+    ],
+    "anchor": [
+      586.5,
+      926.0
+    ],
+    "opaque_area_px": 189257,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "83ffedbb81e9fd08e3204570a47355a28debb55f09d8ceb274da40df4b5833e8",
+      "bytes": 278167,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "397005cb1b94c262e33d9b3a79f135d4fc91e21e4ae953135a1426e667016871",
+      "bytes": 321549,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "5b546fb61bfef7f90470f644c58b36ed493d27855bb2f4bfa215ffe4f4ec3879",
+      "bytes": 2522943,
+      "size": [
+        1536,
+        1536
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "cc6888e8878754992a1f8ccaeb7efe497e41622b7b1f66ec344ab34237c9bc67",
+      "bytes": 749
+    },
+    "prompt": null
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1536,
+      1536
+    ],
+    "source_subject_bbox": [
+      371,
+      232,
+      1007,
+      1327
+    ],
+    "crop_box": [
+      365,
+      226,
+      1013,
+      1333
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.719634703196347,
+    "offset": [
+      16.171689497716898,
+      -28.95525114155251
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 2641,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "external",
+    "run": null,
+    "take": null,
+    "source_name": "idle.png",
+    "source_sha256": "5b546fb61bfef7f90470f644c58b36ed493d27855bb2f4bfa215ffe4f4ec3879",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        253.0,
+        55.0,
+        238.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.8441429138183594,
+      "distance_from_declared": 57.6
+    },
+    "quality": "soft",
+    "interior_despill": false,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.19597156398104265,
+      "semitransparent_fraction": 0.01450401662276468,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 366726
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 4.6e-05,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

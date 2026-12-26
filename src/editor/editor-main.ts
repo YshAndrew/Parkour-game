@@ -9,6 +9,7 @@ import { validateGrid } from '../core/validate.ts';
 import { simulateGrid } from '../core/simulate.ts';
 import { generateMap } from '../core/generator.ts';
 import { EditorScene } from './editor-scene.ts';
+import { Audio } from '../core/audio.ts';
 import { PlayScene } from './play-scene.ts';
 import { editorState, newLevel, setMeta, setRows, subscribe, width, height } from './state.ts';
 import { kindsToRows } from './tile-painter.ts';
@@ -57,21 +58,21 @@ interface ToolDef {
 }
 
 const TOOLS: ToolDef[] = [
-  { ch: '#', label: '实心', color: '#3e3f4a' },
-  { ch: '=', label: '单向', color: '#6d6875' },
+  { ch: '#', label: '实心', color: '#4d5a5e' },
+  { ch: '=', label: '单向', color: '#b08552' },
   { ch: '-', label: '横木', color: '#7a5c3e' },
-  { ch: '^', label: '尖刺', color: '#c0392b' },
-  { ch: '~', label: '岩浆', color: '#e74c3c' },
-  { ch: 'o', label: '金币', color: '#ffd866' },
-  { ch: 'S', label: '出生', color: '#8ff0a4' },
-  { ch: 'E', label: '终点', color: '#2ecc71' },
-  { ch: 'C', label: '检查点', color: '#95a5a6' },
-  { ch: 'B', label: '弹跳', color: '#27ae60' },
-  { ch: '>', label: '加速→', color: '#3498db' },
-  { ch: '<', label: '加速←', color: '#3498db' },
-  { ch: 'M', label: '平台M', color: '#9b59b6' },
-  { ch: 'm', label: '平台m', color: '#9b59b6' },
-  { ch: '.', label: '橡皮', color: '#222' },
+  { ch: '^', label: '尖刺', color: '#d6dde3' },
+  { ch: '~', label: '岩浆', color: '#f26438' },
+  { ch: 'o', label: '金币', color: '#f5c451' },
+  { ch: 'S', label: '出生', color: '#a8d898' },
+  { ch: 'E', label: '终点', color: '#ffd27a' },
+  { ch: 'C', label: '检查点', color: '#e8a84c' },
+  { ch: 'B', label: '弹跳', color: '#8cc084' },
+  { ch: '>', label: '加速→', color: '#e0a93e' },
+  { ch: '<', label: '加速←', color: '#e0a93e' },
+  { ch: 'M', label: '平台M', color: '#9a8fb8' },
+  { ch: 'm', label: '平台m', color: '#9a8fb8' },
+  { ch: '.', label: '橡皮', color: '#1a2c34' },
 ];
 
 let activeToolCh = '#';
@@ -236,12 +237,15 @@ function updateStatus(extra = '') {
 // ---------- 场景切换 ----------
 
 function goPlay() {
+  Audio.init();
+  Audio.unlock(true);
   game.scene.stop('editor');
-  game.scene.start('play', { rows: [...editorState.rows] });
+  game.scene.start('play', { rows: [...editorState.rows], theme: editorState.meta.theme || 'forest' });
   toast('试玩中：←→/↑↓ 或 AD/WS 移动，C 跳，X 冲刺，Esc 返回编辑', '');
 }
 
 function backToEditor() {
+  Audio.stopBgm();
   game.scene.stop('play');
   game.scene.start('editor');
   updateStatus();

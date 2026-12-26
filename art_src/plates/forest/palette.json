@@ -1,0 +1,56 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#10130e"
+    },
+    {
+      "hex": "#181b17"
+    },
+    {
+      "hex": "#212722"
+    },
+    {
+      "hex": "#28302b"
+    },
+    {
+      "hex": "#2b3a37"
+    },
+    {
+      "hex": "#304443"
+    },
+    {
+      "hex": "#414031"
+    },
+    {
+      "hex": "#374c4e"
+    },
+    {
+      "hex": "#405757"
+    },
+    {
+      "hex": "#5d5038"
+    },
+    {
+      "hex": "#48516e"
+    },
+    {
+      "hex": "#545d6e"
+    },
+    {
+      "hex": "#656470"
+    },
+    {
+      "hex": "#817162"
+    },
+    {
+      "hex": "#a5855f"
+    },
+    {
+      "hex": "#c69d60"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of bg_forest.png, 16 colours, seed 0"
+}

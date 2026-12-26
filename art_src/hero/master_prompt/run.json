@@ -1,0 +1,29 @@
+{
+  "schema": "generate2dsprite.master_run.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.0.2"
+  },
+  "command": "prompt",
+  "created": "2026-12-26T15:25:11.016Z",
+  "name": "moss-runner",
+  "class": "hero",
+  "finish": "hibit",
+  "facing": "right",
+  "key": "#FF00FF",
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "44e6314a4dcf7d1bb8c6a3977b9e536d29f641d7457efbff5f9f1ad7289b85ea",
+    "bytes": 2270
+  },
+  "spec": {
+    "path": "spec.json",
+    "sha256": "dbd5efcd92e821452c366fdbc09f6c220513d9604bb2a1b78bae27ffa1a07708",
+    "bytes": 1305
+  },
+  "references": [],
+  "media": null,
+  "takes": [],
+  "status": "ok",
+  "warnings": []
+}

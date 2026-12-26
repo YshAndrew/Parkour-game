@@ -1,0 +1,26 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "moss-runner",
+  "subject": "a small hooded mountain parkour runner, full body",
+  "identity": "lean compact young runner in a side profile facing right, wearing an oversized deep slate-indigo hooded short capelet over a dark charcoal tunic, a bright warm burnt-amber golden scarf wrapped snugly around the neck with a long tail streaming straight back behind to the left, dark fingerless gloves, rolled muted-tan leggings, sturdy dark brown leather boots with brass buckles, small warm ivory-lit face opening inside the dark hood with one visible bright dark eye and determined brow, clean bold readable silhouette with crisp outer contour, flat clean vector-like painted shapes with at most 3 tones per material and no fine line work, restrained low-saturation palette except the vivid warm amber scarf",
+  "pose": null,
+  "recap": null,
+  "facing": "right",
+  "facing_parts": null,
+  "view": null,
+  "class": "hero",
+  "finish": "hibit",
+  "key": "#FF00FF",
+  "genre": "a side-scrolling pixel parkour platformer",
+  "pronoun": "they",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [
+    "ground shadow",
+    "cast shadow on ground",
+    "neon glow outline"
+  ],
+  "opaque_parts": null,
+  "extra": null
+}

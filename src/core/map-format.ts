@@ -40,12 +40,17 @@ export const LEGEND = {
 
 export type TileKind = (typeof LEGEND)[keyof typeof LEGEND];
 
+export type LevelTheme = 'forest' | 'cave' | 'sky';
+
 export interface LevelMeta {
   id: string;
   name: string;
+  /** 英文关卡名（i18n 语言为 en 时优先显示，缺省回退 name） */
+  nameEn?: string;
   author?: string;
   hint?: string; // 选关界面小提示
-  theme?: 'forest' | 'cave' | 'sky'; // 备用主题字段
+  hintEn?: string; // 英文提示（缺省回退 hint）
+  theme?: LevelTheme; // 场景视觉主题（暮色森林 / 苔窟 / 云海浮空遗迹）
 }
 
 export interface LevelData {

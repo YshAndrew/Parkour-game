@@ -39,6 +39,24 @@ export const CAMERA = {
   deadzoneY: 6,
 } as const;
 
+/**
+ * 打击感与动画表现参数（合并自旧未完成版 FEEL 方向，全部只作用于表现层）：
+ * 顿帧（hitstop）只冻结 LevelWorld 的推进时间，不改动 PLAYER 物理参数与 simulate 结果。
+ */
+export const FEEL = {
+  hitstopDash: 0.03,
+  hitstopSuperdash: 0.045,
+  hitstopBounce: 0.025,
+  hitstopDeath: 0.08,
+  hitstopAirJump: 0.018,
+  hitstopWallJump: 0.018,
+  hitstopHeavyLand: 0.02,
+  heavyLandImpactVy: 290,
+  shakeSuperdash: 0.0035,
+  shakeBounce: 0.0022,
+  shakeDurationMs: 95,
+} as const;
+
 export const COLORS = {
   skyTop: '#0b0e17',
   skyBottom: '#1f2233',

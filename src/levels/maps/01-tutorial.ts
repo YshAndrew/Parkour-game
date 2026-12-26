@@ -34,9 +34,12 @@ import type { LevelData } from '../../core/map-format';
 
 const level: LevelData = {
   meta: {
+    theme: 'forest',
     id: 'tutorial',
     name: '第一关：起步',
     hint: '学会跑、跳、冲刺、吃金币',
+    nameEn: 'Stage 1: Forest Dawn',
+    hintEn: 'Master running, jumping, dashing & coins',
   },
   grid: [
     '................................................................',

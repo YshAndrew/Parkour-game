@@ -2,6 +2,8 @@
  * 简单本地存储，保存最佳成绩与已解锁关卡
  */
 
+import type { LevelStarEvaluation } from './p2-contracts';
+
 const KEY = 'pixel_parkour_v1';
 
 export interface LevelSave {
@@ -9,6 +11,8 @@ export interface LevelSave {
   deaths: number;
   coins: number;
   totalCoins: number;
+  /** P2 预留槽位：星级评价结果（本期仅数据结构与接口，暂不计算与展示） */
+  starEval?: LevelStarEvaluation;
 }
 
 export interface SaveData {

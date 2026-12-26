@@ -10,9 +10,12 @@ import type { LevelData } from '../../core/map-format';
  */
 const level: LevelData = {
   meta: {
+    theme: 'forest',
     id: 'dash-canyon',
     name: '第六关：冲刺峡谷',
     hint: '按住 X 冲刺，跨过峡谷',
+    nameEn: 'Stage 6: Dash Canyon',
+    hintEn: 'Dash (X) + speed strips across wide canyons',
   },
   grid: [
     '................................................................',

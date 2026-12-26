@@ -46,6 +46,36 @@ export interface FrameInput {
 
 export type PlayerState = 'idle' | 'run' | 'air' | 'wall-slide' | 'dash' | 'dead' | 'win';
 
+/**
+ * 单次 step()（渲染帧）聚合的动作事件，供音效 / 顿帧 / 挤压拉伸消费。
+ * 只累加、不参与物理计算，也不写入 PlayerSnapshot，对 simulate 回溯零影响。
+ */
+export interface PlatformerEvents {
+  jumped: boolean;
+  airJumped: boolean;
+  wallJumped: boolean;
+  landed: boolean;
+  landImpactVy: number;
+  dashed: boolean;
+  superdashed: boolean;
+  dashDX: number;
+  dashDY: number;
+}
+
+function emptyEvents(): PlatformerEvents {
+  return {
+    jumped: false,
+    airJumped: false,
+    wallJumped: false,
+    landed: false,
+    landImpactVy: 0,
+    dashed: false,
+    superdashed: false,
+    dashDX: 0,
+    dashDY: 0,
+  };
+}
+
 /** 引擎内部速度单位是 px/step；×60 还原成游戏用的 px/s */
 const PX_PER_SECOND = 60;
 const FIXED_MS = 1000 / 60;
@@ -97,6 +127,8 @@ export class Platformer {
   private pendingDash = false;
   /** 上一物理步的支撑接触里有没有实心地面（用于 下+跳 区分单向平台） */
   private standingOnSolid = false;
+  /** 当前渲染帧的动作事件（每次 step() 开始时清零并累加本帧所有固定步事件） */
+  readonly events: PlatformerEvents = emptyEvents();
 
   constructor(physics: GridPhysics, x: number, y: number) {
     this.physics = physics;
@@ -163,6 +195,7 @@ export class Platformer {
    * 返回本帧实际执行的固定步数。
    */
   step(input: FrameInput, dtMs: number): number {
+    Object.assign(this.events, emptyEvents());
     if (input.jumpPressed) this.pendingJump = true;
     if (input.dashPressed) this.pendingDash = true;
     if (!(dtMs > 0)) return 0;
@@ -247,9 +280,15 @@ export class Platformer {
         b.vy = PLAYER.wallJumpVSpeed;
         this.facing = b.wallDir === 1 ? -1 : 1;
         this.justWallJumped = true;
+        this.events.wallJumped = true;
       } else {
         b.vy = PLAYER.jumpSpeed * (canGroundJump ? 1 : 0.94);
-        if (!canGroundJump) this.airJumpsLeft--;
+        if (!canGroundJump) {
+          this.airJumpsLeft--;
+          this.events.airJumped = true;
+        } else {
+          this.events.jumped = true;
+        }
         this.justJumped = true;
       }
       b.onGround = false;
@@ -291,6 +330,9 @@ export class Platformer {
     this.body.vx = this.dashDX * PLAYER.dashSpeed;
     this.body.vy = this.dashDY * PLAYER.dashSpeed;
     this.state = 'dash';
+    this.events.dashed = true;
+    this.events.dashDX = this.dashDX;
+    this.events.dashDY = this.dashDY;
   }
 
   private stepDash(dt: number) {
@@ -307,6 +349,7 @@ export class Platformer {
       b.vy = 0;
       this.dashTimer = 0;
       this.state = b.onGround ? 'run' : 'air';
+      this.events.superdashed = true;
       return;
     }
 
@@ -360,6 +403,7 @@ export class Platformer {
     this.physics.updateOneWay(this.mb, b.dropping);
 
     const wasGround = b.onGround;
+    const preStepVy = b.vy;
     if (noGravity) world.setGravityPx(0);
     world.step();
     if (noGravity) world.setGravityPx(GRAVITY);
@@ -400,7 +444,11 @@ export class Platformer {
     b.wallDir = onWall ? wallDir : 0;
 
     if (grounded) {
-      if (!wasGround) this.justLanded = true;
+      if (!wasGround) {
+        this.justLanded = true;
+        this.events.landed = true;
+        this.events.landImpactVy = Math.max(this.events.landImpactVy, preStepVy);
+      }
       b.dropping = false;
     } else if (b.dropping && !this.physics.playerOverlapsOneWay(b.x, b.y, b.w, b.h)) {
       b.dropping = false;

@@ -14,6 +14,8 @@ const level: LevelData = {
     id: 'cave-hopping',
     name: '第七关：洞穴寻宝',
     hint: '小跳躲刺，稳步过坑',
+    nameEn: 'Stage 7: Cavern Trials',
+    hintEn: 'Short hops over spikes, steady gap timing',
     theme: 'cave',
   },
   grid: [

@@ -1,0 +1,56 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#4c464a"
+    },
+    {
+      "hex": "#57535b"
+    },
+    {
+      "hex": "#53637e"
+    },
+    {
+      "hex": "#6b5c66"
+    },
+    {
+      "hex": "#617188"
+    },
+    {
+      "hex": "#796a76"
+    },
+    {
+      "hex": "#6f7f94"
+    },
+    {
+      "hex": "#887881"
+    },
+    {
+      "hex": "#a97a53"
+    },
+    {
+      "hex": "#818c9c"
+    },
+    {
+      "hex": "#9d8a8c"
+    },
+    {
+      "hex": "#a99998"
+    },
+    {
+      "hex": "#c0a59c"
+    },
+    {
+      "hex": "#d3b1a0"
+    },
+    {
+      "hex": "#e2c0a8"
+    },
+    {
+      "hex": "#f3d6bb"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of bg_sky.png, 16 colours, seed 0"
+}

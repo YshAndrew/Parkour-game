@@ -1,72 +1,166 @@
 /**
- * 玩家设置（与存档分离）：键位主键覆盖 + 难度开关
- *
- * - keymap: 仅存被改过的主键（action -> key code），其余用 controls 的默认值
- * - doubleJump / doubleDash: 难度开关，默认关（平衡取向）
- * - 浏览器 localStorage 持久化；Node（仿真/CLI）环境无 localStorage 时用默认值
+ * 全局设置（localStorage 持久化）
+ * 存储键保持 pixel_parkour_settings_v1，向后兼容旧版键位与二段跳/二段冲刺设置；
+ * 在 v2 分支（未完成版）基础上合入多语言 locale 与音频音量/开关字段（未采用 CRT 扫描线，保持暮色苔岩画风）。
+ * 浏览器与 Node 通用：Node 下 localStorage 不存在时静默回退默认值，不抛异常。
  */
 
-const KEY = 'pixel_parkour_settings_v1';
+export type Locale = 'zh' | 'en';
+
+const STORAGE_KEY = 'pixel_parkour_settings_v1';
 
 export interface SettingsData {
+  /** 仅存被改过的主键（action -> key code），空对象表示全部默认键位（与原版格式完全一致） */
   keymap: Record<string, string>;
   doubleJump: boolean;
   doubleDash: boolean;
+  locale: Locale;
+  bgmEnabled: boolean;
+  sfxEnabled: boolean;
+  /** 0~1 主音量 */
+  masterVolume: number;
+  /** 0~1 音乐音量 */
+  bgmVolume: number;
+  /** 0~1 音效音量 */
+  sfxVolume: number;
 }
 
-const DEFAULTS = (): SettingsData => ({
-  keymap: {},
-  doubleJump: false,
-  doubleDash: false,
-});
+type SettingsListener = (data: SettingsData) => void;
 
-function read(): SettingsData {
-  if (typeof localStorage === 'undefined') return DEFAULTS();
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return DEFAULTS();
-    const parsed = JSON.parse(raw) as Partial<SettingsData>;
-    return {
-      keymap: parsed.keymap && typeof parsed.keymap === 'object' ? parsed.keymap : {},
-      doubleJump: typeof parsed.doubleJump === 'boolean' ? parsed.doubleJump : false,
-      doubleDash: typeof parsed.doubleDash === 'boolean' ? parsed.doubleDash : false,
-    };
-  } catch {
-    return DEFAULTS();
-  }
+const listeners = new Set<SettingsListener>();
+
+function clamp01(v: unknown, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback;
 }
 
-const data = read();
+function isLocale(v: unknown): v is Locale {
+  return v === 'zh' || v === 'en';
+}
 
-function write() {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(data));
-  } catch {
-    /* 忽略写入失败（隐私模式等） */
+function cloneDefaults(): SettingsData {
+  return {
+    keymap: {},
+    doubleJump: false,
+    doubleDash: false,
+    locale: 'zh',
+    bgmEnabled: true,
+    sfxEnabled: true,
+    masterVolume: 0.75,
+    bgmVolume: 0.5,
+    sfxVolume: 0.85,
+  };
+}
+
+function normalize(data: Partial<SettingsData>): SettingsData {
+  const def = cloneDefaults();
+  const km: Record<string, string> = {};
+  if (data.keymap && typeof data.keymap === 'object') {
+    for (const [k, v] of Object.entries(data.keymap)) {
+      if (typeof v === 'string' && v.length > 0) km[k] = v;
+    }
   }
+  return {
+    keymap: km,
+    doubleJump: typeof data.doubleJump === 'boolean' ? data.doubleJump : def.doubleJump,
+    doubleDash: typeof data.doubleDash === 'boolean' ? data.doubleDash : def.doubleDash,
+    locale: isLocale(data.locale) ? data.locale : def.locale,
+    bgmEnabled: typeof data.bgmEnabled === 'boolean' ? data.bgmEnabled : def.bgmEnabled,
+    sfxEnabled: typeof data.sfxEnabled === 'boolean' ? data.sfxEnabled : def.sfxEnabled,
+    masterVolume: clamp01(data.masterVolume, def.masterVolume),
+    bgmVolume: clamp01(data.bgmVolume, def.bgmVolume),
+    sfxVolume: clamp01(data.sfxVolume, def.sfxVolume),
+  };
+}
+
+function load(): SettingsData {
+  try {
+    if (typeof localStorage === 'undefined') return cloneDefaults();
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return normalize(JSON.parse(raw) as Partial<SettingsData>);
+  } catch {}
+  return cloneDefaults();
+}
+
+function persist(data: SettingsData) {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {}
+}
+
+function notify() {
+  for (const fn of listeners) fn(Settings.data);
 }
 
 export const Settings = {
-  data,
+  data: load(),
+
+  save() {
+    persist(Settings.data);
+  },
+
+  subscribe(fn: SettingsListener): () => void {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  },
 
   setKey(action: string, code: string) {
-    data.keymap[action] = code;
-    write();
+    Settings.data.keymap[action] = code;
+    persist(Settings.data);
+    notify();
   },
 
   resetKeymap() {
-    data.keymap = {};
-    write();
+    Settings.data.keymap = {};
+    persist(Settings.data);
+    notify();
   },
 
   setDoubleJump(v: boolean) {
-    data.doubleJump = v;
-    write();
+    Settings.data.doubleJump = !!v;
+    persist(Settings.data);
+    notify();
   },
 
   setDoubleDash(v: boolean) {
-    data.doubleDash = v;
-    write();
+    Settings.data.doubleDash = !!v;
+    persist(Settings.data);
+    notify();
+  },
+
+  setLocale(v: Locale) {
+    if (!isLocale(v)) return;
+    Settings.data.locale = v;
+    persist(Settings.data);
+    notify();
+  },
+
+  setBgmEnabled(v: boolean) {
+    Settings.data.bgmEnabled = !!v;
+    persist(Settings.data);
+    notify();
+  },
+
+  setSfxEnabled(v: boolean) {
+    Settings.data.sfxEnabled = !!v;
+    persist(Settings.data);
+    notify();
+  },
+
+  setMasterVolume(v: number) {
+    Settings.data.masterVolume = clamp01(v, Settings.data.masterVolume);
+    persist(Settings.data);
+    notify();
+  },
+
+  setBgmVolume(v: number) {
+    Settings.data.bgmVolume = clamp01(v, Settings.data.bgmVolume);
+    persist(Settings.data);
+    notify();
+  },
+
+  setSfxVolume(v: number) {
+    Settings.data.sfxVolume = clamp01(v, Settings.data.sfxVolume);
+    persist(Settings.data);
+    notify();
   },
 };

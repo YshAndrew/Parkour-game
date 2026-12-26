@@ -6,67 +6,68 @@
  */
 
 import Phaser from 'phaser';
-import { CAMERA, COLORS, TILE } from '../core/config.ts';
+import { CAMERA, TILE } from '../core/config.ts';
 import { actionFor } from '../core/controls.ts';
 import type { LevelData } from '../core/map-format.ts';
 import { parseLevel } from '../core/map-format.ts';
 import { LevelWorld } from '../scenes/LevelWorld.ts';
-import { paintPlayTile } from './tile-painter.ts';
+import { Audio } from '../core/audio.ts';
+import { ParallaxBackdrop, THEME_ART, bakeLevelTiles, preloadArt, resolveTheme } from '../render/levelArt.ts';
+import type { ArtTheme } from '../render/levelArt.ts';
 
 export class PlayScene extends Phaser.Scene {
   private rows: string[] = [];
   private w = 0;
   private h = 0;
+  private theme: ArtTheme = 'forest';
 
   private world!: LevelWorld;
+  private backdrop!: ParallaxBackdrop;
   private cam!: Phaser.Cameras.Scene2D.Camera;
 
   constructor() {
     super('play');
   }
 
-  init(data: { rows: string[] }) {
+  init(data: { rows: string[]; theme?: string }) {
     this.rows = data.rows.map((r) => r);
     this.w = Math.max(0, ...this.rows.map((r) => r.length));
     this.h = this.rows.length;
+    this.theme = resolveTheme(data.theme);
+  }
+
+  preload() {
+    preloadArt(this);
   }
 
   create() {
-    // 先画瓦片底图，再建实体（与 GameScene 渲染层级一致：实体/玩家在瓦片之上）
-    this.buildTiles();
-    // 与 GameScene 同一份解析逻辑；rows 来自编辑器，meta 无实际意义
-    const level: LevelData = { meta: { id: 'editor-play', name: '' }, grid: this.rows };
-    this.world = new LevelWorld(this, parseLevel(level));
-    this.buildCamera();
+    // 与 GameScene 同一份解析逻辑；rows 来自编辑器
+    const level: LevelData = { meta: { id: 'editor-play', name: '', theme: this.theme }, grid: this.rows };
+    const parsed = parseLevel(level);
+
+    const baked = bakeLevelTiles(this, parsed.grid, this.theme, [parsed.spawn, ...parsed.exits]);
+
+    this.cam = this.cameras.main;
+    this.cam.setBounds(0, 0, this.w * TILE, this.h * TILE);
+    this.cam.setBackgroundColor(THEME_ART[this.theme].bgColor);
+    this.cam.setZoom(2);
+    this.cam.setDeadzone(CAMERA.deadzoneX * 4, CAMERA.deadzoneY * 4);
+    this.cam.setFollowOffset(-CAMERA.ahead, 0);
+
+    this.world = new LevelWorld(this, parsed, { theme: this.theme, ...baked });
+    this.cam.startFollow(this.world.playerGfx, false, CAMERA.lerp, CAMERA.lerp);
+    this.backdrop = new ParallaxBackdrop(this, this.theme, this.cam);
     this.bindInput();
+    Audio.init();
+    Audio.duckBgm(false);
+    Audio.playBgm(this.theme);
+    this.events.once('shutdown', () => Audio.stopBgm());
 
     this.events.emit('play:ready', {
       width: this.w,
       height: this.h,
       spawn: this.world.spawn,
     });
-  }
-
-  // ---------- 视觉 ----------
-
-  private buildTiles() {
-    const gfx = this.add.graphics();
-    for (let y = 0; y < this.h; y++) {
-      for (let x = 0; x < this.w; x++) {
-        paintPlayTile(gfx, x, y, this.rows[y][x] ?? '.', this.rows);
-      }
-    }
-    // 出口传送门由 LevelWorld 统一创建（与游戏场景共用同一份视觉）
-  }
-
-  private buildCamera() {
-    this.cam = this.cameras.main;
-    this.cam.setBounds(0, 0, this.w * TILE, this.h * TILE);
-    this.cam.setBackgroundColor(COLORS.skyTop);
-    this.cam.setZoom(2);
-    this.cam.startFollow(this.world.playerGfx, false, CAMERA.lerp, CAMERA.lerp);
-    this.cam.setDeadzone(CAMERA.deadzoneX * 4, CAMERA.deadzoneY * 4);
-    this.cam.setFollowOffset(-CAMERA.ahead, 0);
   }
 
   // ---------- 输入 ----------
@@ -91,6 +92,8 @@ export class PlayScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     const dt = Math.min(delta / 1000, 1 / 30);
+    this.backdrop?.update(dt);
+    this.world?.updateVisualOnly(dt);
     this.world.update(dt, {
       onDied: (deaths) => this.events.emit('play:died', deaths),
       onWin: (ms, deaths) => {

@@ -34,7 +34,7 @@ export class EditorScene extends Phaser.Scene {
 
   create() {
     this.cam = this.cameras.main;
-    this.cam.setBackgroundColor('#0e121d');
+    this.cam.setBackgroundColor('#15252e');
     this.cam.setZoom(2);
     this.updateBounds();
 
@@ -216,7 +216,7 @@ export class EditorScene extends Phaser.Scene {
     gfx.clear();
 
     // 网格线（细暗线）
-    gfx.lineStyle(1, 0x1a2133, 0.5);
+    gfx.lineStyle(1, 0x233840, 0.5);
     for (let x = 0; x <= width(); x++) gfx.lineBetween(x * TILE, 0, x * TILE, height() * TILE);
     for (let y = 0; y <= height(); y++) gfx.lineBetween(0, y * TILE, width() * TILE, y * TILE);
 
@@ -237,7 +237,7 @@ export class EditorScene extends Phaser.Scene {
     }
     for (const [c, cells] of byColor) {
       gfx.fillStyle(c, 0.9);
-      gfx.lineStyle(1, 0x0b0e17, 0.9);
+      gfx.lineStyle(1, 0x101c24, 0.9);
       for (const { x, y } of cells) {
         gfx.fillRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
         gfx.strokeRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);

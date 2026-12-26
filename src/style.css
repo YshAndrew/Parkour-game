@@ -1,22 +1,29 @@
-/* ========== 基础 ========== */
+/* ========== 暮色苔岩遗迹 · UI 主题 ========== */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
-  --ink: #1a1c2c;
-  --paper: #f4f4f8;
-  --accent: #ffcd75;
-  --accent-2: #8ff0a4;
-  --danger: #ef7d8a;
-  --panel: rgba(16, 18, 30, 0.92);
+  --ink: #172229;
+  --paper: #f2ead8;
+  --muted: #a8b8b4;
+  --accent: #f0be62;
+  --accent-deep: #b88335;
+  --moss: #9fd089;
+  --accent-2: #a8d898;
+  --danger: #ef7d6b;
+  --stone-top: rgba(46, 62, 68, 0.96);
+  --stone-bot: rgba(26, 38, 45, 0.96);
+  --panel: rgba(24, 35, 42, 0.93);
+  --stone-line: rgba(196, 158, 88, 0.45);
   --px-font: "Courier New", "PingFang SC", "Microsoft YaHei", monospace;
 }
 
 html, body {
   width: 100%;
   height: 100%;
-  background: #0d0f18;
+  background: #0e1820;
   overflow: hidden;
   font-family: var(--px-font);
+  color: var(--paper);
 }
 
 #app {
@@ -32,7 +39,8 @@ html, body {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   display: block;
-  outline: 4px solid #000;
+  outline: 2px solid rgba(0, 0, 0, 0.65);
+  box-shadow: 0 0 0 3px rgba(196, 158, 88, 0.22), 0 18px 50px rgba(0, 0, 0, 0.55);
 }
 
 .hidden { display: none !important; }
@@ -46,34 +54,44 @@ html, body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 10px 16px;
+  padding: 10px 14px;
   pointer-events: none;
   color: var(--paper);
   font-weight: bold;
-  font-size: 15px;
-  text-shadow: 2px 2px 0 #000;
+  font-size: 14px;
   letter-spacing: 1px;
+  z-index: 5;
 }
 
-#hud .hud-right span { margin-left: 20px; }
-#hud-time { color: #7ec8e3; }
-#hud-coins { color: #ffd866; }
+#hud .hud-left,
+#hud .hud-right {
+  background: rgba(20, 31, 38, 0.78);
+  border: 1px solid var(--stone-line);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  padding: 6px 12px;
+}
+
+#hud .hud-right span { margin-left: 18px; }
+#hud .hud-right span:first-child { margin-left: 0; }
+#hud-time { color: #a8dcd6; }
+#hud-coins { color: #f5cb6b; }
 #hud-deaths { color: var(--danger); }
 
-/* 用 CSS 画像素小图标，避免 emoji 缺字形变成方块 */
+/* CSS 像素小图标（无 emoji 字形依赖） */
 #hud .hud-right span::before {
   content: '';
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   margin-right: 7px;
-  vertical-align: -1px;
-  border: 2px solid #000;
+  vertical-align: 0;
+  border: 2px solid #101a20;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 
-#hud-coins::before { background: #ffd866; }
+#hud-coins::before { background: #f0be62; }
 #hud-deaths::before { background: var(--danger); }
-#hud-time::before { background: #7ec8e3; }
+#hud-time::before { background: #8fd0c8; }
 
 /* ========== 覆盖层通用 ========== */
 #overlay {
@@ -86,13 +104,20 @@ html, body {
   padding: 14px;
 }
 
-#overlay.active { pointer-events: auto; background: rgba(8, 9, 16, 0.72); }
+#overlay.active {
+  pointer-events: auto;
+  background: radial-gradient(ellipse at center, rgba(14, 22, 28, 0.42) 0%, rgba(8, 14, 19, 0.8) 100%);
+}
 
 .panel {
-  background: var(--panel);
-  border: 4px solid #000;
-  box-shadow: 0 0 0 4px var(--paper), 8px 8px 0 8px rgba(0, 0, 0, 0.45);
-  padding: 24px 32px;
+  position: relative;
+  background: linear-gradient(180deg, var(--stone-top) 0%, var(--panel) 70%, var(--stone-bot) 100%);
+  border: 2px solid var(--accent);
+  box-shadow:
+    0 0 0 4px #16242c,
+    0 0 0 6px rgba(139, 166, 126, 0.45),
+    0 20px 56px rgba(0, 0, 0, 0.6);
+  padding: 26px 34px;
   color: var(--paper);
   text-align: center;
   /* 必须是确定宽度，否则选关网格会退化成单列 */
@@ -102,21 +127,22 @@ html, body {
 }
 
 .panel h1 {
-  font-size: 26px;
-  letter-spacing: 4px;
+  font-size: 28px;
+  letter-spacing: 6px;
   color: var(--accent);
-  text-shadow: 3px 3px 0 #000;
-  margin-bottom: 6px;
+  text-shadow: 0 2px 0 #101a20, 0 0 22px rgba(240, 190, 98, 0.28);
+  margin-bottom: 8px;
 }
 
 .panel h2 {
   font-size: 18px;
   letter-spacing: 2px;
+  color: var(--moss);
   margin-bottom: 14px;
 }
 
 .panel .sub {
-  color: #9aa0b4;
+  color: var(--muted);
   font-size: 13px;
   margin-bottom: 18px;
   line-height: 1.7;
@@ -128,19 +154,61 @@ html, body {
   font-weight: bold;
   font-size: 15px;
   letter-spacing: 2px;
-  color: var(--ink);
-  background: var(--accent);
-  border: 3px solid #000;
-  box-shadow: 0 4px 0 #000;
+  color: #1d2528;
+  background: linear-gradient(180deg, #f5cd76 0%, #dca044 100%);
+  border: 2px solid #2a2215;
+  box-shadow: 0 4px 0 #6d4f22, 0 0 0 1px rgba(255, 236, 178, 0.35) inset;
   padding: 10px 22px;
   margin: 6px;
   cursor: pointer;
-  transition: transform 60ms, box-shadow 60ms;
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 90ms ease;
 }
 
-.px-btn:hover { filter: brightness(1.1); }
-.px-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #000; }
-.px-btn.secondary { background: #9aa0b4; }
+.px-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.px-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #6d4f22; }
+
+.px-btn.secondary {
+  background: linear-gradient(180deg, #354d54 0%, #263a42 100%);
+  color: var(--paper);
+  border: 2px solid #64827e;
+  box-shadow: 0 4px 0 #152229, 0 0 0 1px rgba(240, 190, 98, 0.08) inset;
+}
+
+.px-btn.secondary:hover { border-color: var(--accent); color: #ffe4ad; filter: none; }
+
+/* ========== Celeste 式键盘菜单焦点（C 确认 / X 取消） ========== */
+.px-btn.kb-focus,
+.key-bind.kb-focus,
+.switch.kb-focus,
+.lang-btn.kb-focus {
+  border-color: #ffe39a !important;
+  outline: 2px solid #f0be62;
+  outline-offset: 2px;
+  box-shadow: 0 4px 0 #6d4f22, 0 0 16px rgba(240, 190, 98, 0.55) !important;
+  filter: brightness(1.12) !important;
+}
+.px-btn.secondary.kb-focus {
+  color: #ffe4ad;
+  background: linear-gradient(180deg, #425e64 0%, #2f464e 100%);
+}
+.level-card.kb-focus {
+  border-color: #f0be62 !important;
+  outline: 2px solid rgba(240, 190, 98, 0.85);
+  outline-offset: 1px;
+  transform: translateY(-3px);
+  box-shadow: 0 6px 0 #101a20, 0 0 22px rgba(240, 190, 98, 0.42) !important;
+}
+.px-range.kb-focus {
+  outline: 2px solid #f0be62;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.menu-hint {
+  font-size: 11px !important;
+  color: var(--muted) !important;
+  margin: 8px 0 2px !important;
+  letter-spacing: 0.5px !important;
+}
 
 /* ========== 选关卡片 ========== */
 .level-grid {
@@ -154,32 +222,42 @@ html, body {
   padding: 2px;
 }
 
+.level-grid::-webkit-scrollbar { width: 8px; }
+.level-grid::-webkit-scrollbar-track { background: #16232a; }
+.level-grid::-webkit-scrollbar-thumb { background: #46605e; }
+
 .level-card {
-  background: #23263a;
-  border: 3px solid #000;
-  box-shadow: 0 4px 0 #000;
-  padding: 14px 10px;
+  background: linear-gradient(180deg, rgba(52, 70, 76, 0.96), rgba(30, 44, 50, 0.96));
+  border: 2px solid #18262d;
+  border-top: 3px solid var(--theme, #8fb982);
+  box-shadow: 0 4px 0 #101a20;
+  padding: 13px 10px;
   cursor: pointer;
-  transition: transform 80ms;
+  transition: transform 100ms ease, border-color 100ms ease, box-shadow 100ms ease;
 }
 
-.level-card:hover { transform: translateY(-3px); background: #2d3150; }
-.level-card:active { transform: translateY(2px); box-shadow: 0 0 0 #000; }
+.level-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  border-top-color: var(--theme, #8fb982);
+  box-shadow: 0 6px 0 #101a20, 0 0 18px rgba(240, 190, 98, 0.16);
+}
+.level-card:active { transform: translateY(1px); box-shadow: 0 1px 0 #101a20; }
 
 .level-card .num {
   display: inline-block;
-  background: var(--theme, #888);
-  color: #000;
-  border: 2px solid #000;
-  padding: 2px 8px;
+  background: var(--theme, var(--accent));
+  color: #152026;
+  border: 2px solid #101a20;
+  padding: 2px 9px;
   font-weight: bold;
   margin-bottom: 8px;
 }
 
-.level-card .name { font-size: 14px; font-weight: bold; margin-bottom: 4px; }
-.level-card .hint { font-size: 11px; color: #9aa0b4; line-height: 1.5; min-height: 28px; }
+.level-card .name { font-size: 14px; font-weight: bold; margin-bottom: 4px; color: var(--paper); }
+.level-card .hint { font-size: 11px; color: var(--muted); line-height: 1.5; min-height: 28px; }
 .level-card .best { font-size: 11px; color: var(--accent); min-height: 13px; margin-top: 5px; }
-.level-card.dim { color: #666c82; opacity: 0.65; }
+.level-card.dim { opacity: 0.5; filter: saturate(0.35); }
 
 /* ========== 结算数据 ========== */
 .stats {
@@ -187,7 +265,8 @@ html, body {
   gap: 26px;
   justify-content: center;
   margin: 16px 0 20px;
-  font-size: 15px;
+  font-size: 14px;
+  color: var(--muted);
 }
 
 .stats .stat b { display: block; font-size: 22px; color: var(--accent); margin-top: 4px; }
@@ -200,13 +279,13 @@ html, body {
   text-align: left;
   font-size: 13px;
   line-height: 1.9;
-  color: #c9cede;
+  color: #d6dfd9;
   margin: 4px 0 14px;
 }
 
 .controls-table kbd {
-  background: #000;
-  border: 2px solid #555;
+  background: #101a20;
+  border: 2px solid #4c6662;
   padding: 1px 7px;
   margin-right: 4px;
   color: var(--accent);
@@ -216,7 +295,7 @@ html, body {
 /* ========== 小屏幕适配 ========== */
 @media (max-width: 640px) {
   .panel { padding: 16px 14px; width: 96vw; }
-  .panel h1 { font-size: 19px; letter-spacing: 2px; }
+  .panel h1 { font-size: 19px; letter-spacing: 3px; }
   .panel .sub { font-size: 11px; margin-bottom: 12px; }
   .level-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: 40vh; }
   .level-card { padding: 10px 6px; }
@@ -240,13 +319,14 @@ html, body {
 #flash {
   position: absolute;
   inset: 0;
-  background: #fff;
+  background: #ffedd2;
   opacity: 0;
   pointer-events: none;
   transition: opacity 220ms ease-out;
+  z-index: 20;
 }
 
-#flash.on { opacity: 0.75; transition: none; }
+#flash.on { opacity: 0.42; transition: none; }
 
 /* ========== 设置页 ========== */
 .settings-section h2 {
@@ -255,7 +335,7 @@ html, body {
   color: var(--accent);
   text-align: left;
   margin: 18px 0 8px;
-  border-bottom: 2px solid #333;
+  border-bottom: 1px solid rgba(196, 158, 88, 0.35);
   padding-bottom: 4px;
 }
 
@@ -272,7 +352,7 @@ html, body {
   justify-content: space-between;
   gap: 12px;
   font-size: 13px;
-  color: #c9cede;
+  color: #d6dfd9;
 }
 
 .key-row span,
@@ -280,8 +360,8 @@ html, body {
 
 .key-bind {
   font-family: var(--px-font);
-  background: #000;
-  border: 2px solid #555;
+  background: #101a20;
+  border: 2px solid #4c6662;
   color: var(--accent);
   padding: 4px 16px;
   min-width: 96px;
@@ -292,8 +372,8 @@ html, body {
 .key-bind:hover { border-color: var(--accent); }
 
 .key-bind.listening {
-  border-color: #fff;
-  color: #fff;
+  border-color: #fff3d1;
+  color: #fff3d1;
   animation: blink 0.5s steps(2) infinite;
 }
 
@@ -301,15 +381,15 @@ html, body {
   position: relative;
   width: 52px;
   height: 26px;
-  background: #333;
-  border: 2px solid #000;
-  box-shadow: 0 2px 0 #000;
+  background: #1b2b33;
+  border: 2px solid #0e171d;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
   cursor: pointer;
   flex: none;
-  transition: background 80ms;
+  transition: background 100ms;
 }
 
-.switch.on { background: var(--accent-2); }
+.switch.on { background: #7fae6e; }
 
 .switch::after {
   content: '';
@@ -318,8 +398,8 @@ html, body {
   left: 2px;
   width: 18px;
   height: 18px;
-  background: #fff;
-  transition: left 80ms;
+  background: #f2ead8;
+  transition: left 100ms;
 }
 
 .switch.on::after { left: 28px; }
@@ -330,3 +410,47 @@ html, body {
   min-height: 16px;
   margin-top: 10px;
 }
+
+/* 语言切换与音量滑条（暮色苔岩暖金配色） */
+.lang-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.lang-btn {
+  font-family: var(--px-font);
+  font-size: 12px;
+  color: #d6dfd9;
+  background: #101a20;
+  border: 2px solid #36504f;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+.lang-btn.active {
+  color: #1b241b;
+  background: var(--accent);
+  border-color: #ffe6ad;
+  box-shadow: 0 0 10px rgba(240, 190, 98, 0.35);
+}
+
+.slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.px-range {
+  width: 132px;
+  accent-color: #f0be62;
+  cursor: pointer;
+}
+
+.vol-val {
+  min-width: 38px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--accent);
+  font-family: var(--px-font);
+}
+

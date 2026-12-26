@@ -3,14 +3,19 @@ import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { LevelRegistry } from './levels/registry';
 import { Save } from './core/save-data';
+import { Settings } from './core/settings.ts';
+import { Audio } from './core/audio';
+import { levelName, infinityLabel } from './core/i18n';
 import { generateMap } from './core/generator';
 import type { LevelData } from './core/map-format';
 import { UI } from './ui/ui';
 
+Audio.init();
+
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game-container',
-  backgroundColor: '#0d0f18',
+  backgroundColor: '#14222c',
   pixelArt: true,
   roundPixels: true,
   scale: {
@@ -28,6 +33,8 @@ const game = new Phaser.Game(config);
 
 let currentLevelIndex = 0;
 let wired = false;
+let hudVisible = false;
+let hudLabelGetter: (() => string) | null = null;
 
 // ---------- 无限模式状态 ----------
 let infinityMode = false;
@@ -46,13 +53,16 @@ function getScene() {
 }
 
 /** 用动态关卡数据（无限模式）或普通索引启动一关 */
-function launchLevel(data: { levelIndex?: number; level?: LevelData }, label: string) {
+function launchLevel(data: { levelIndex?: number; level?: LevelData }, labelGetter: () => string) {
   const scene = getScene();
+  Audio.duckBgm(false);
   UI.hideOverlay();
   UI.hidePause();
   game.scene.resume('game');
   scene.events.once('game:ready', () => {
-    UI.showHUD(label);
+    hudLabelGetter = labelGetter;
+    hudVisible = true;
+    UI.showHUD(labelGetter());
     scene.startLevel();
   });
   scene.scene.restart(data);
@@ -61,7 +71,7 @@ function launchLevel(data: { levelIndex?: number; level?: LevelData }, label: st
 function startLevel(index: number) {
   infinityMode = false;
   currentLevelIndex = index;
-  launchLevel({ levelIndex: index }, LevelRegistry.get(index).name);
+  launchLevel({ levelIndex: index }, () => levelName(LevelRegistry.get(index)));
 }
 
 /** 无限模式：生成一张随机关卡并开始（难度从起始值逐关递增） */
@@ -86,8 +96,8 @@ function loadInfinityLevel() {
     },
     grid: res.rows,
   };
-  infinity.label = `无限模式 · 第 ${round + 1} 关（难度 ${diff.toFixed(2)}）`;
-  launchLevel({ level: infinity.level }, infinity.label);
+  infinity.label = infinityLabel(round + 1, diff);
+  launchLevel({ level: infinity.level }, () => infinityLabel(infinity.round + 1, diff));
 }
 
 function startInfinity(diff?: number) {
@@ -100,6 +110,10 @@ function startInfinity(diff?: number) {
 }
 
 function showMenu() {
+  hudVisible = false;
+  hudLabelGetter = null;
+  Audio.duckBgm(false);
+  Audio.playBgm('menu');
   UI.hideHUD();
   UI.showTitle();
   game.scene.pause('game');
@@ -159,7 +173,7 @@ game.events.once('game:scene-ready', () => {
 
 // 开发期调试入口（生产构建里不存在）
 if (import.meta.env.DEV) {
-  (window as unknown as Record<string, unknown>).__parkour = { game, UI, LevelRegistry, startLevel };
+  (window as unknown as Record<string, unknown>).__parkour = { game, UI, LevelRegistry, startLevel, Audio, Settings };
 }
 
 // UI → 场景
@@ -174,7 +188,7 @@ UI.on('infinity-next', () => {
 });
 UI.on('restart', () => {
   if (infinityMode && infinity.level) {
-    launchLevel({ level: infinity.level }, infinity.label);
+    launchLevel({ level: infinity.level }, () => infinityLabel(infinity.round + 1, Math.min(1.0, infinity.baseDiff + infinity.round * 0.05)));
   } else {
     startLevel(currentLevelIndex);
   }
@@ -182,6 +196,17 @@ UI.on('restart', () => {
 UI.on('go-menu', () => {
   infinityMode = false;
   showMenu();
+});
+
+// 仅语言变化时重绘当前面板（音量/开关/键位由各自控件原地更新，避免拖动滑条时 DOM 被重建）；
+// 关卡内 HUD 标题若变化也同步刷新
+let lastLocale = Settings.data.locale;
+Settings.subscribe(() => {
+  if (Settings.data.locale !== lastLocale) {
+    lastLocale = Settings.data.locale;
+    UI.refreshLocale();
+  }
+  if (hudVisible && hudLabelGetter) UI.setHudTitle(hudLabelGetter());
 });
 
 UI.init();

@@ -1,0 +1,56 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#0d1218"
+    },
+    {
+      "hex": "#121112"
+    },
+    {
+      "hex": "#121920"
+    },
+    {
+      "hex": "#172128"
+    },
+    {
+      "hex": "#1d2932"
+    },
+    {
+      "hex": "#24333d"
+    },
+    {
+      "hex": "#2c3e49"
+    },
+    {
+      "hex": "#344c59"
+    },
+    {
+      "hex": "#3e5868"
+    },
+    {
+      "hex": "#64584d"
+    },
+    {
+      "hex": "#486477"
+    },
+    {
+      "hex": "#527084"
+    },
+    {
+      "hex": "#607f94"
+    },
+    {
+      "hex": "#6e8ea3"
+    },
+    {
+      "hex": "#84a3b4"
+    },
+    {
+      "hex": "#f5d985"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of bg_cave.png, 16 colours, seed 0"
+}

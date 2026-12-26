@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "moss-runner",
+  "subject": "a small hooded mountain parkour runner, full body",
+  "identity": "slate-indigo hooded capelet, burnt-amber golden scarf, charcoal tunic, tan leggings, brown boots, facing right",
+  "pose": null,
+  "recap": "small hooded mountain parkour runner, full body (slate-indigo hooded capelet, burnt-amber golden scarf, charcoal tunic, tan leggings, brown boots, facing right)",
+  "facing": "right",
+  "facing_parts": null,
+  "view": null,
+  "class": "hero",
+  "finish": "hibit",
+  "key": "#FF00FF",
+  "genre": null,
+  "pronoun": "they",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": null
+}

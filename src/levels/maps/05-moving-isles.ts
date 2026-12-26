@@ -10,9 +10,12 @@ import type { LevelData } from '../../core/map-format';
  */
 const level: LevelData = {
   meta: {
+    theme: 'sky',
     id: 'moving-isles',
     name: '第五关：移动浮岛',
     hint: '踩上移动平台，收集高空金币',
+    nameEn: 'Stage 5: Drifting Isles',
+    hintEn: 'Hop onto movers to grab high-altitude coins',
   },
   grid: [
     '................................................................',

@@ -10,8 +10,8 @@ html,
 body {
   height: 100%;
   font-family: 'Microsoft YaHei', system-ui, sans-serif;
-  background: #0b0e17;
-  color: #dbe2ee;
+  background: #101c24;
+  color: #ece6d6;
   font-size: 14px;
 }
 
@@ -26,8 +26,8 @@ body {
 #toolbar {
   width: 180px;
   flex: 0 0 180px;
-  background: #141824;
-  border-right: 1px solid #262c3d;
+  background: #182830;
+  border-right: 1px solid #2b4048;
   padding: 12px;
   overflow-y: auto;
 }
@@ -35,7 +35,7 @@ body {
 .brand {
   font-weight: 700;
   font-size: 15px;
-  color: #ffcd75;
+  color: #f0be62;
   margin-bottom: 12px;
 }
 .brand .back-link {
@@ -43,11 +43,11 @@ body {
   margin-top: 6px;
   font-size: 12px;
   font-weight: 400;
-  color: #7ec8e3;
+  color: #9fd8d0;
   text-decoration: none;
 }
 .brand .back-link:hover {
-  color: #b8e6f5;
+  color: #c8efe8;
   text-decoration: underline;
 }
 
@@ -58,9 +58,9 @@ body {
 }
 
 .palette-btn {
-  border: 1px solid #343b4f;
-  background: #1d2333;
-  color: #dbe2ee;
+  border: 1px solid #3d565c;
+  background: #20343d;
+  color: #ece6d6;
   border-radius: 6px;
   padding: 6px 2px;
   cursor: pointer;
@@ -71,13 +71,13 @@ body {
 }
 
 .palette-btn:hover {
-  border-color: #8ff0a4;
+  border-color: #a8d898;
 }
 
 .palette-btn.active {
-  border-color: #ffcd75;
-  background: #2c3548;
-  box-shadow: 0 0 0 1px #ffcd75 inset;
+  border-color: #f0be62;
+  background: #2d464e;
+  box-shadow: 0 0 0 1px #f0be62 inset;
 }
 
 .palette-btn .swatch {
@@ -92,7 +92,7 @@ body {
 .hint {
   margin-top: 14px;
   font-size: 12px;
-  color: #7d879c;
+  color: #849896;
   line-height: 1.8;
 }
 
@@ -118,13 +118,13 @@ body {
 #status-bar {
   height: 26px;
   flex: 0 0 26px;
-  background: #141824;
-  border-top: 1px solid #262c3d;
+  background: #182830;
+  border-top: 1px solid #2b4048;
   display: flex;
   align-items: center;
   padding: 0 12px;
   font-size: 12px;
-  color: #9aa6bd;
+  color: #a6b6b4;
   gap: 16px;
   white-space: nowrap;
   overflow: hidden;
@@ -135,8 +135,8 @@ body {
 #sidebar {
   width: 260px;
   flex: 0 0 260px;
-  background: #141824;
-  border-left: 1px solid #262c3d;
+  background: #182830;
+  border-left: 1px solid #2b4048;
   padding: 12px;
   overflow-y: auto;
 }
@@ -147,16 +147,16 @@ body {
 
 #sidebar h3 {
   font-size: 13px;
-  color: #8ff0a4;
+  color: #a8d898;
   margin-bottom: 8px;
-  border-bottom: 1px solid #262c3d;
+  border-bottom: 1px solid #2b4048;
   padding-bottom: 4px;
 }
 
 #sidebar label {
   display: block;
   font-size: 12px;
-  color: #9aa6bd;
+  color: #a6b6b4;
   margin-bottom: 8px;
 }
 
@@ -165,9 +165,9 @@ body {
   display: block;
   width: 100%;
   margin-top: 3px;
-  background: #1d2333;
-  border: 1px solid #343b4f;
-  color: #dbe2ee;
+  background: #20343d;
+  border: 1px solid #3d565c;
+  color: #ece6d6;
   border-radius: 5px;
   padding: 5px 8px;
   font-size: 13px;
@@ -176,7 +176,7 @@ body {
 #sidebar input:focus,
 #sidebar select:focus {
   outline: none;
-  border-color: #8ff0a4;
+  border-color: #a8d898;
 }
 
 #sidebar label.gen-diff-row {
@@ -194,9 +194,9 @@ body {
 }
 
 button {
-  background: #2c3548;
-  border: 1px solid #434d66;
-  color: #dbe2ee;
+  background: #2d464e;
+  border: 1px solid #54726f;
+  color: #ece6d6;
   border-radius: 6px;
   padding: 6px 12px;
   cursor: pointer;
@@ -204,18 +204,18 @@ button {
 }
 
 button:hover {
-  border-color: #8ff0a4;
+  border-color: #a8d898;
 }
 
 button.primary {
-  background: #1d5c3a;
-  border-color: #2e8b57;
-  color: #eafff3;
+  background: #7b5b27;
+  border-color: #c5964c;
+  color: #fff5de;
   font-weight: 700;
 }
 
 button.primary:hover {
-  border-color: #8ff0a4;
+  border-color: #a8d898;
 }
 
 .row {
@@ -229,20 +229,20 @@ button.primary:hover {
 }
 
 .panel-box {
-  background: #0e121d;
-  border: 1px solid #262c3d;
+  background: #16252e;
+  border: 1px solid #2b4048;
   border-radius: 6px;
   padding: 8px;
   font-size: 12px;
   min-height: 20px;
   max-height: 180px;
   overflow-y: auto;
-  color: #9aa6bd;
+  color: #a6b6b4;
   line-height: 1.7;
 }
 
 .panel-box.ok {
-  color: #8ff0a4;
+  color: #a8d898;
 }
 
 .panel-box.bad {
@@ -250,7 +250,7 @@ button.primary:hover {
 }
 
 .panel-box .warn {
-  color: #ffcd75;
+  color: #f0be62;
 }
 
 /* ---------- 模态框 ---------- */
@@ -270,8 +270,8 @@ button.primary:hover {
 }
 
 .modal {
-  background: #161b29;
-  border: 1px solid #343b4f;
+  background: #1c3038;
+  border: 1px solid #3d565c;
   border-radius: 10px;
   padding: 18px;
   width: 380px;
@@ -279,7 +279,7 @@ button.primary:hover {
 }
 
 .modal h3 {
-  color: #ffcd75;
+  color: #f0be62;
   font-size: 15px;
   margin-bottom: 12px;
 }
@@ -287,7 +287,7 @@ button.primary:hover {
 .modal label {
   display: block;
   font-size: 12px;
-  color: #9aa6bd;
+  color: #a6b6b4;
   margin-bottom: 10px;
 }
 
@@ -295,9 +295,9 @@ button.primary:hover {
   display: block;
   width: 100%;
   margin-top: 3px;
-  background: #1d2333;
-  border: 1px solid #343b4f;
-  color: #dbe2ee;
+  background: #20343d;
+  border: 1px solid #3d565c;
+  color: #ece6d6;
   border-radius: 5px;
   padding: 6px 8px;
   font-size: 13px;
@@ -322,9 +322,9 @@ button.primary:hover {
 }
 
 .toast {
-  background: #1d2333;
-  border: 1px solid #434d66;
-  color: #dbe2ee;
+  background: #20343d;
+  border: 1px solid #54726f;
+  color: #ece6d6;
   border-radius: 8px;
   padding: 8px 16px;
   font-size: 13px;
@@ -333,7 +333,7 @@ button.primary:hover {
 }
 
 .toast.success {
-  border-color: #2e8b57;
+  border-color: #c5964c;
   color: #a5f3c5;
 }
 

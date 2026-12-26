@@ -11,31 +11,31 @@ import { TILE } from '../core/config.ts';
 export function tileColor(ch: string): number {
   switch (ch) {
     case '#':
-      return 0x3e3f4a;
+      return 0x4d5a5e;
     case '=':
-      return 0x6d6875;
+      return 0xb08552;
     case '-':
       return 0x7a5c3e;
     case '^':
-      return 0xc0392b;
+      return 0xd6dde3;
     case '~':
-      return 0xe74c3c;
+      return 0xf26438;
     case 'o':
-      return 0xffd866;
+      return 0xf5c451;
     case 'S':
-      return 0x8ff0a4;
+      return 0xa8d898;
     case 'E':
-      return 0x2ecc71;
+      return 0xffd27a;
     case 'C':
-      return 0x95a5a6;
+      return 0xe8a84c;
     case 'B':
-      return 0x27ae60;
+      return 0x8cc084;
     case '>':
     case '<':
-      return 0x3498db;
+      return 0xe0a93e;
     case 'M':
     case 'm':
-      return 0x9b59b6;
+      return 0x9a8fb8;
     default:
       return 0;
   }
