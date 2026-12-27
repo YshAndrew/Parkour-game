@@ -7,6 +7,7 @@ import { TILE } from '../core/config.ts';
 import { getCell, setCell, snapshotForUndo, undo, width, height, subscribe } from './state.ts';
 import { tileColor } from './tile-painter.ts';
 import { hazardHitbox, isHazard } from '../core/tiles.ts';
+import { mainRoute } from '../core/route-graph.ts';
 import type { RouteResult } from '../core/route-graph.ts';
 
 export class EditorScene extends Phaser.Scene {
@@ -14,6 +15,8 @@ export class EditorScene extends Phaser.Scene {
   /** 路线叠加层：绿=可站且能到 E，蓝=能到达但到不了 E，红=危险区 */
   private routeGfx!: Phaser.GameObjects.Graphics;
   private route: RouteResult | null = null;
+  /** 代表路线（黄色）：viable 子图上 S→E 的最短瓦片序列 */
+  private mainPath: Array<{ x: number; y: number }> = [];
   private showRoute = true;
   private chars = new Map<string, Phaser.GameObjects.Text>();
   private cursor!: Phaser.GameObjects.Rectangle;
@@ -42,6 +45,7 @@ export class EditorScene extends Phaser.Scene {
   setRoute(route: RouteResult | null, show: boolean) {
     this.route = route;
     this.showRoute = show;
+    this.mainPath = route ? mainRoute(route) : [];
     this.drawRoute();
   }
 
@@ -340,6 +344,23 @@ export class EditorScene extends Phaser.Scene {
         if (!hb) continue;
         g.fillStyle(0xff5a5a, 0.38);
         g.fillRect(hb.x, hb.y, hb.w, hb.h);
+      }
+    }
+
+    // 代表路线（黄色折线 + 圆点）：只连可见范围内的点，避免整图逐点绘制
+    if (this.mainPath.length > 1) {
+      const pts = this.mainPath;
+      g.lineStyle(2, 0xffd54a, 0.9);
+      g.beginPath();
+      g.moveTo(pts[0].x * TILE + TILE / 2, pts[0].y * TILE + TILE / 2);
+      for (let i = 1; i < pts.length; i++) {
+        g.lineTo(pts[i].x * TILE + TILE / 2, pts[i].y * TILE + TILE / 2);
+      }
+      g.strokePath();
+      g.fillStyle(0xffd54a, 1);
+      for (const p of pts) {
+        if (p.x < x0 - 1 || p.x > x1 + 1 || p.y < y0 - 1 || p.y > y1 + 1) continue;
+        g.fillCircle(p.x * TILE + TILE / 2, p.y * TILE + TILE / 2, 2.5);
       }
     }
   }

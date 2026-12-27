@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** 路线可达集回归夹具：node scripts/check-routes.mjs */
-import { buildRouteGraph } from '../src/core/route-graph.ts';
+import { buildRouteGraph, mainRoute } from '../src/core/route-graph.ts';
 import { validateGrid } from '../src/core/validate.ts';
 import { DEFAULT_ENV } from '../src/core/physics-env.ts';
 
@@ -110,6 +110,33 @@ for (const up of [3, 4]) {
   const noBoost = rows(g).map((r, y) => (y === 12 ? r.replace(/>/g, '.') : r));
   ok('加速带：去掉后 11 格坑不可过（对照组）', !buildRouteGraph(noBoost).stats.eReachable);
   ok('加速带：踩带后可通过 11 格坑', buildRouteGraph(rows(g)).stats.eReachable);
+}
+
+{
+  // 代表路线：平地应给出从 S 到 E 的完整瓦片序列，且每格都在 viable 里
+  const r = buildRouteGraph(flat());
+  const path = mainRoute(r);
+  const first = path[0];
+  const last = path[path.length - 1];
+  ok(
+    '代表路线：起点贴近 S、终点贴近 E',
+    path.length >= 2 && first.y === 12 && first.x <= 2 && last.y === 12 && Math.abs(last.x - 38) <= 1,
+    `${path.length} 格：${first.x},${first.y} → ${last.x},${last.y}`,
+  );
+  let outside = 0;
+  for (const p of path) if (!r.viable[p.y * r.width + p.x]) outside++;
+  ok('代表路线：所有点都在 viable 集合内', outside === 0, `${outside} 格越界`);
+}
+{
+  const r = buildRouteGraph(floatingExit());
+  ok('代表路线：无路线时返回空数组', mainRoute(r).length === 0);
+}
+{
+  const r = buildRouteGraph(gap(9));
+  const path = mainRoute(r);
+  let maxStep = 0;
+  for (let i = 1; i < path.length; i++) maxStep = Math.max(maxStep, Math.abs(path[i].x - path[i - 1].x));
+  ok('代表路线：跨坑步长不超过冲刺跳上限', path.length > 0 && maxStep <= 12, `最大步长 ${maxStep}`);
 }
 
 console.log(failed === 0 ? '\n✓ 路线夹具全部通过' : `\n✗ ${failed} 项失败`);

@@ -8,7 +8,10 @@ import { LevelRegistry } from '../levels/registry';
 import { validateGrid } from '../core/validate.ts';
 import { simulateGrid } from '../core/simulate.ts';
 import { generateMap } from '../core/generator.ts';
-import { buildRouteGraph } from '../core/route-graph.ts';
+import { buildRouteGraph, mainRoute } from '../core/route-graph.ts';
+import type { RouteResult } from '../core/route-graph.ts';
+import type { PhysicsEnv } from '../core/physics-env.ts';
+import { envHash } from '../core/physics-env.ts';
 import { EditorScene } from './editor-scene.ts';
 import { Audio } from '../core/audio.ts';
 import { PlayScene } from './play-scene.ts';
@@ -150,26 +153,108 @@ function updateValidate() {
 // ---------- 路线可视化 ----------
 
 let routeTimer: number | undefined;
+/** rows+环境哈希缓存：同一张图重复请求（改属性、保存前）不再重算 */
+const routeCache = new Map<string, RouteResult>();
+const ROUTE_CACHE_MAX = 4;
+/** Worker 计算失败时置真，后续请求直接走同步 */
+let routeWorkerBroken = false;
+let routeWorker: Worker | null = null;
+let routeSeq = 0;
+let pendingRoute: { id: number; rows: string[]; env: PhysicsEnv } | null = null;
+
+function routeCacheKey(rows: string[], env: PhysicsEnv): string {
+  return `${envHash(env)}|${rows.join('\n')}`;
+}
+
+function cacheRoute(key: string, r: RouteResult) {
+  routeCache.delete(key);
+  routeCache.set(key, r);
+  while (routeCache.size > ROUTE_CACHE_MAX) {
+    const first = routeCache.keys().next().value;
+    if (first === undefined) break;
+    routeCache.delete(first);
+  }
+}
+
+function showRouteResult(r: RouteResult, show: boolean) {
+  const panel = $('route-panel');
+  const editor = game.scene.getScene('editor') as EditorScene | null;
+  editor?.setRoute(r, show);
+  const path = mainRoute(r);
+  const okMsg =
+    `绿 ${r.stats.viableTiles} 格（可站且能到 E）｜可达 ${r.stats.reachableTiles} 格｜` +
+    `平台段 ${r.stats.ledges}｜边 ${r.stats.edges}｜代表路线 ${path.length} 格`;
+  const timing = r.stats.needsTiming
+    ? '<br/>⚠ 含移动平台：按 8 相位扫掠近似，落地相位需人工实机确认'
+    : '';
+  panel.className = r.stats.eReachable ? 'panel-box ok' : 'panel-box bad';
+  panel.innerHTML = r.stats.eReachable
+    ? `✓ 找到 S→E 路线（黄线＝代表路线）<br/>${okMsg}${timing}`
+    : `⚠ 本算法未找到 S→E 路线（不代表绝对不可通关）<br/>${okMsg}${timing}`;
+}
+
+/** 惰性创建路线 Worker；任何异常都永久回退同步，避免每次请求都尝试 */
+function getRouteWorker(): Worker | null {
+  if (routeWorkerBroken) return null;
+  if (routeWorker) return routeWorker;
+  try {
+    const w = new Worker(new URL('./route-worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<{ id: number; route: RouteResult }>) => {
+      if (!pendingRoute || e.data.id !== pendingRoute.id) return;
+      const { rows, env } = pendingRoute;
+      pendingRoute = null;
+      cacheRoute(routeCacheKey(rows, env), e.data.route);
+      const show = ($('route-show') as HTMLInputElement | null)?.checked ?? true;
+      showRouteResult(e.data.route, show);
+    };
+    w.onerror = () => {
+      routeWorkerBroken = true;
+      routeWorker = null;
+      const p = pendingRoute;
+      pendingRoute = null;
+      if (p) {
+        const show = ($('route-show') as HTMLInputElement | null)?.checked ?? true;
+        showRouteResult(buildRouteGraph(p.rows, p.env), show);
+      }
+    };
+    routeWorker = w;
+    return w;
+  } catch {
+    routeWorkerBroken = true;
+    return null;
+  }
+}
 
 function updateRoute() {
   const panel = $('route-panel');
   const show = ($('route-show') as HTMLInputElement | null)?.checked ?? true;
+  const rows = editorState.rows;
+  const env = editorState.physics;
+  const key = routeCacheKey(rows, env);
+
+  const cached = routeCache.get(key);
+  if (cached) {
+    pendingRoute = null;
+    showRouteResult(cached, show);
+    return;
+  }
+
   panel.className = 'panel-box';
   panel.textContent = '计算中…';
-  // 让浏览器先把「计算中」画出来（240×32 一次约 50~150ms）
-  window.setTimeout(() => {
-    const r = buildRouteGraph(editorState.rows, editorState.physics);
-    const editor = game.scene.getScene('editor') as EditorScene | null;
-    editor?.setRoute(r, show);
-    const okMsg = `绿 ${r.stats.viableTiles} 格（可站且能到 E）｜可达 ${r.stats.reachableTiles} 格｜平台段 ${r.stats.ledges}｜边 ${r.stats.edges}`;
-    const timing = r.stats.needsTiming
-      ? '<br/>⚠ 含移动平台：按 8 相位扫掠近似，落地相位需人工实机确认'
-      : '';
-    panel.className = r.stats.eReachable ? 'panel-box ok' : 'panel-box bad';
-    panel.innerHTML = r.stats.eReachable
-      ? `✓ 找到 S→E 路线<br/>${okMsg}${timing}`
-      : `⚠ 本算法未找到 S→E 路线（不代表绝对不可通关）<br/>${okMsg}${timing}`;
-  }, 0);
+  const id = ++routeSeq;
+  const runSync = () => {
+    const r = buildRouteGraph(rows, env);
+    cacheRoute(key, r);
+    showRouteResult(r, show);
+  };
+  const worker = getRouteWorker();
+  if (!worker) {
+    // 让浏览器先把「计算中」画出来（240×32 一次约 50~150ms）
+    window.setTimeout(runSync, 0);
+    return;
+  }
+  pendingRoute = { id, rows, env };
+  window.setTimeout(() => worker.postMessage({ id, rows, env }), 0);
 }
 
 function scheduleRoute() {

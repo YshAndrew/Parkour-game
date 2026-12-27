@@ -36,6 +36,10 @@ jobs:
       - name: 地图可通关性仿真（参考）
         run: node scripts/simulate.mjs || true
 
+      # 指标回归：高差/冲刺坑/最长平段/路线覆盖率，低于基线即失败（防算法回退）
+      - name: 关卡指标回归（硬性）
+        run: node scripts/metrics.mjs
+
       # 构建验证：确保新增地图不破坏 TypeScript 编译与打包
       - name: 构建
         run: npm run build

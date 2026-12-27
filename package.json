@@ -12,7 +12,9 @@
     "check:routes": "node scripts/check-routes.mjs",
     "gen:map": "node scripts/gen-map.mjs",
     "check:physics": "node scripts/check-physics.mjs",
-    "check": "npm run check:maps && npm run check:physics && npm run check:routes && npm run check:gen && npm run build"
+    "check:metrics": "node scripts/metrics.mjs",
+    "check:autofix": "node scripts/check-autofix.mjs",
+    "check": "npm run check:maps && npm run check:physics && npm run check:routes && npm run check:metrics && npm run check:autofix && npm run check:gen && npm run build"
   },
   "dependencies": {
     "matter-js": "^0.20.0",

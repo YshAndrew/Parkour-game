@@ -47,6 +47,8 @@ export interface RouteStats {
   viableTiles: number;
   spawnSeeds: number;
   exitSeeds: number;
+  /** 可站立格总数（含移动平台扫掠位置），用于算路线覆盖率 */
+  standTiles: number;
   eReachable: boolean;
   /** 图里是否包含移动平台（当前仅静态近似，需要计时仿真） */
   needsTiming: boolean;
@@ -61,6 +63,10 @@ export interface RouteResult {
   canExit: Uint8Array;
   /** reachable ∩ canExit：编辑器里的绿色路线格 */
   viable: Uint8Array;
+  /** 前向 BFS 父指针（-1 = 未访问），供 mainRoute 还原代表路线 */
+  parent: Int32Array;
+  /** 前向 BFS 最先到达的终点种子格（-1 = 没找到）；即最短代表路线的终点 */
+  target: number;
   stats: RouteStats;
 }
 
@@ -330,13 +336,41 @@ export function buildRouteGraph(rows: string[], env: PhysicsEnv = DEFAULT_ENV): 
       }
     }
   };
-  bfs(spawnSeeds, adj, reachable);
+  // 前向 BFS 单独记录父指针（代表路线用）：-2 = 未访问，种子指向自己
+  const parent = new Int32Array(N).fill(-2);
+  const exitSeedSet = new Set(exitSeeds);
+  let target = -1;
+  {
+    const queue: number[] = [];
+    for (const s of spawnSeeds) {
+      if (s >= 0 && s < N && parent[s] === -2) {
+        parent[s] = s;
+        reachable[s] = 1;
+        queue.push(s);
+      }
+    }
+    for (let head = 0; head < queue.length; head++) {
+      const cur = queue[head];
+      // BFS 序即步数序：第一个出队的终点种子就是最短代表路线的终点
+      if (target < 0 && exitSeedSet.has(cur)) target = cur;
+      for (const next of adj[cur]) {
+        if (parent[next] !== -2) continue;
+        parent[next] = cur;
+        reachable[next] = 1;
+        queue.push(next);
+      }
+    }
+  }
   bfs(exitSeeds, radj, canExit);
 
   let reachableTiles = 0;
   let viableTiles = 0;
+  let standTiles = 0;
   let eReachable = false;
   for (let i = 0; i < N; i++) {
+    const x = i % width;
+    const y = Math.floor(i / width);
+    if (stand(x, y)) standTiles++;
     if (reachable[i]) reachableTiles++;
     if (reachable[i] && canExit[i]) {
       viable[i] = 1;
@@ -354,6 +388,8 @@ export function buildRouteGraph(rows: string[], env: PhysicsEnv = DEFAULT_ENV): 
     reachable,
     canExit,
     viable,
+    parent,
+    target,
     stats: {
       ledges,
       edges,
@@ -361,8 +397,41 @@ export function buildRouteGraph(rows: string[], env: PhysicsEnv = DEFAULT_ENV): 
       viableTiles,
       spawnSeeds: uniqSpawn,
       exitSeeds: uniqExit,
+      standTiles,
       eReachable,
       needsTiming,
     },
   };
 }
+
+/**
+ * 代表路线：在可达子图上还原 S→E 的最短瓦片序列（BFS 父指针）。
+ * 语义：不是“唯一正确走法”，而是“本算法认为最省步的可行走法”，用于编辑器高亮。
+ * 没有路线时返回空数组（只能说“本算法未覆盖”）。
+ */
+export function mainRoute(result: RouteResult): Array<{ x: number; y: number }> {
+  const { parent, width } = result;
+  let end = result.target;
+  if (end < 0) {
+    // 兜底：没有终点种子时找任一可行格（正常情况下 target 一定存在）
+    for (let i = 0; i < result.viable.length; i++) {
+      if (result.viable[i] && parent[i] !== -2) {
+        end = i;
+        break;
+      }
+    }
+  }
+  if (end < 0) return [];
+  const path: Array<{ x: number; y: number }> = [];
+  let cur = end;
+  // 防御：父指针链最长不超过格子总数
+  for (let guard = 0; cur >= 0 && guard <= parent.length; guard++) {
+    path.push({ x: cur % width, y: Math.floor(cur / width) });
+    const p = parent[cur];
+    if (p === cur) break;
+    if (p < 0) return [];
+    cur = p;
+  }
+  return path.reverse();
+}
+

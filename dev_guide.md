@@ -29,10 +29,12 @@
 ```bash
 npm run dev           # 开发服务器：游戏 http://localhost:5173/ ，编辑器 http://localhost:5173/editor.html
 npm run build         # tsc && vite build → dist/（含 public/ 静态美术资源拷贝）
-npm run check         # ★ 一键全量回归：check:maps → check:physics → check:routes → check:gen → build
+npm run check         # ★ 一键全量回归：check:maps → check:physics → check:routes → check:metrics → check:autofix → check:gen → build
 npm run check:maps    # 地图结构校验（硬性）+ bot 可通关仿真（信息性参考，见 §6）
 npm run check:physics # physics-engine 接入回归（落地/跳跃 45.5px/单向平台/冲刺 420）
-npm run check:routes  # 路线可达集夹具（平地/坑宽/台阶/低重力/终点悬空/240×32）
+npm run check:routes  # 路线可达集夹具（平地/坑宽/台阶/低重力/终点悬空/240×32/代表路线）
+npm run check:metrics # 指标回归：高差/冲刺坑/最长平段/路线覆盖率（CI 硬性闸门）
+npm run check:autofix # 自动修复夹具（补支撑/补岛/挖空，逐条复算不引入新 error）
 npm run check:gen     # 生成器压力回归（难度 0.1~1.0 各 20 张，宽 240）
 npm run gen:map       # CLI 自动生成一张地图（选项见 §5.6）
 ```
@@ -913,6 +915,8 @@ npm run check
 - **加速带 `>` `<`**：已建模。加速带格额外启用 336px/s（`maxRunSpeed × boostMult`）高速 Fan，方向必须与 `>`/`<` 一致；夹具对照：11 格坑无带不可过、有带可过。
 - **弹跳板 `B`**：轨迹库里已有弹跳 Fan，但生成器不把弹跳链放进主线；手画图可能漏边。
 - **bot**：固定步长决策 + 死区规避，存在“人类能过、bot 过不了”的情况；bot 失败只作信息。
+- **自动修复**：只做“补支撑 / 补单向平台小岛 / 挖空 E 上方”三类最小改动，不挪尖刺、不修垂直断层，也修不了移动平台计时依赖；每条建议都是单独应用后复算 validate + route 的结果，多条建议一起改仍需人工复算。
+- **路线 Worker**：编辑器优先用 module worker 算路线，浏览器不支持或加载失败时自动回退主线程同步计算；结果按 `rows + envHash` 缓存最近 4 份。
 - **浏览器实机**：路线叠加层与物理面板尚未做自动化截图验收（本机 Vite dev 可跑，但未在真实浏览器点验手感）。
 
 ### 17.7 Roadmap
@@ -924,11 +928,11 @@ npm run check
 4. [ ] 弹跳板状态转换（落地→弹起）仍未进路线图。
 5. [ ] 移动平台严格计时（时间扩展图 `(tile, phase)`）留待 P4。
 
-**P4**
-1. Web Worker / 增量计算：大图编辑时只重算受影响区域，避免 450ms 防抖仍卡顿。
-2. 自动修复：对校验 warnings / 未覆盖终点给出最小改动建议（补平台、挪尖刺）。
-3. 代表路线：在 viable 集合上求一条“最稳路线”，编辑器可高亮播放。
-4. CI 指标：把高差/冲刺坑/平段/路线覆盖率写入 CI 报告，防止算法回退。
+**P4（已完成，见 §17.9）**
+1. [x] Web Worker / 增量计算：路线计算移入 module worker，按 `rows + envHash` 缓存，失败回退同步。
+2. [x] 自动修复：对校验 warnings / 未覆盖终点给出最小改动建议（补支撑、补岛、挖空），逐条复算。
+3. [x] 代表路线：`mainRoute()` 用 BFS 父指针还原 S→E 最短瓦片序列，编辑器黄色高亮并显示步数。
+4. [x] CI 指标：高差/冲刺坑/平段/路线覆盖率写入 `check:metrics` 与 CI，低于基线即失败。
 
 ### 17.8 P3 实现记录（2026-12-27）
 
@@ -940,6 +944,15 @@ npm run check
 | 动量修复 | `Platformer` 水平加速上限改为 `max(210, |vx|)`，不再把加速带/冲刺残留动量夹回 210 | `check:physics` 满跑速仍 210；8 张内置图 bot 全零死亡 |
 
 > 动量修复只改“超额速度不被吸回”，不影响 0→210 的加速曲线；要削弱加速带请调 `PLAYER.boostMult`，不要恢复夹断。
+
+### 17.9 P4 实现记录（2026-12-27）
+
+| 项 | 实现 | 验证 |
+| --- | --- | --- |
+| CI 指标 | 新增 `src/core/metrics.ts`：`measureMap(rows, env)` 输出高差（代表路线行跨度）/冲刺坑（代表路线中跨 ≥7 格且中途站不住的次数）/最长平段/路线覆盖率（`viableTiles / standTiles`）；`scripts/metrics.mjs` 跑 8 张内置图 + 五档难度各 10 张固定种子 | `check:metrics` 全绿：内置图覆盖率 ≥86%（下限 75%）；1.0 平均高差 12.9、平均冲刺坑 3.3、最长平段 20、覆盖率 99.5%；已接入 `npm run check` 与 CI 硬性步骤 |
+| 自动修复 | 新增 `src/core/autofix.ts`：`suggestFixes(rows, env)` 输出 `support`（悬空 `^ ~ B C` 下方补支撑）/`platform`（E 下方补 `=`、宽坑中点补岛）/`carve`（挖空 E 上方实心）；每条候选单独应用后复算 validate + route，拒绝新增 error，且必须 warning 减少 / 终点变为可达 / 可行格增加 | `check:autofix` 14 条断言全绿：悬空尖刺、终点悬空 3 格、13 格宽坑、E 被实心挡住四类均可一键修复；批量建议零新增 error |
+| 代表路线 | `route-graph` 前向 BFS 记录 `parent` 与首个到达的终点 `target`，导出 `mainRoute(result)` 还原最短瓦片序列；编辑器黄线 + 圆点高亮，面板显示“代表路线 N 格” | `check:routes` 新增 4 条断言：起点贴 S、终点贴 E、所有点都在 viable 内、跨坑步长 ≤12 |
+| 路线 Worker | 新增 `src/editor/route-worker.ts`（`new Worker(new URL(...), { type: 'module' })`）；`editor-main` 按 `rows + envHash` 缓存最近 4 份结果，worker 异常时自动回退同步计算 | `tsc --noEmit` 通过；`vite build` 产出独立 `route-worker-*.js` chunk；Node 夹具不受影响 |
 
 ---
 
