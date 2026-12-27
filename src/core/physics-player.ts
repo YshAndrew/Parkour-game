@@ -95,6 +95,9 @@ export interface PlayerSnapshot {
   justLanded: boolean;
   justWallJumped: boolean;
   justJumped: boolean;
+  jumpAscending: boolean;
+  wallJumpLockT: number;
+  superDashGrace: number;
   pendingJump: boolean;
   pendingDash: boolean;
   accumulator: number;
@@ -116,6 +119,12 @@ export class Platformer {
   private justLanded = false;
   private justWallJumped = false;
   private justJumped = false;
+  /** 本次上升是否由玩家起跳/蹬墙跳发起：松键截断只作用于它，不误伤弹跳板与上冲 */
+  private jumpAscending = false;
+  /** 蹬墙跳后的水平输入锁定时长（秒） */
+  private wallJumpLockT = 0;
+  /** 下冲结束后的超级冲刺宽限（秒） */
+  private superDashGrace = 0;
 
   /** physics-engine 世界（瓦片静态刚体 + 玩家刚体） */
   readonly physics: GridPhysics;
@@ -174,6 +183,9 @@ export class Platformer {
     this.airJumpsLeft = this.maxAirJumps;
     this.dashCharges = this.maxDashCharges;
     this.justLanded = this.justWallJumped = this.justJumped = false;
+    this.jumpAscending = false;
+    this.wallJumpLockT = 0;
+    this.superDashGrace = 0;
     this.pendingJump = false;
     this.pendingDash = false;
     this.accumulator = 0;
@@ -188,6 +200,23 @@ export class Platformer {
   }
   get cy() {
     return this.body.y + this.body.h / 2;
+  }
+
+  /**
+   * 渲染用位置：60Hz 物理步之间的剩余时间按速度外推。
+   * 高刷新率屏幕上每帧都读 body 会逐帧“跳一下”，外推后视觉连续且不增加输入延迟。
+   */
+  get renderX() {
+    return this.body.x + this.body.vx * (Math.min(this.accumulator, FIXED_MS) / 1000);
+  }
+  get renderY() {
+    return this.body.y + this.body.vy * (Math.min(this.accumulator, FIXED_MS) / 1000);
+  }
+  get renderCx() {
+    return this.renderX + this.body.w / 2;
+  }
+  get renderCy() {
+    return this.renderY + this.body.h / 2;
   }
 
   /**
@@ -232,7 +261,8 @@ export class Platformer {
 
     this.coyote -= dt;
     this.jumpBuf -= dt;
-    this.dashTimer -= dt;
+    if (this.wallJumpLockT > 0) this.wallJumpLockT = Math.max(0, this.wallJumpLockT - dt);
+    if (this.superDashGrace > 0) this.superDashGrace = Math.max(0, this.superDashGrace - dt);
 
     // 冲刺充能恢复：触地 / 触墙（Celeste 式）
     if (b.onGround || b.onWall) this.dashCharges = this.maxDashCharges;
@@ -251,16 +281,27 @@ export class Platformer {
     // ---------- 水平 ----------
     const accel = b.onGround ? PLAYER.runAccel : PLAYER.runAccel * PLAYER.airAccelMult;
     const decel = b.onGround ? PLAYER.runDecel : PLAYER.runDecel * PLAYER.airDecelMult;
+    const maxV = PLAYER.maxRunSpeed;
 
-    if (input.left && !input.right) {
-      b.vx = Math.max(b.vx - accel * dt, -PLAYER.maxRunSpeed);
-      this.facing = -1;
-    } else if (input.right && !input.left) {
-      b.vx = Math.min(b.vx + accel * dt, PLAYER.maxRunSpeed);
-      this.facing = 1;
-    } else {
-      const d = decel * dt;
-      b.vx = Math.abs(b.vx) <= d ? 0 : b.vx - Math.sign(b.vx) * d;
+    // 加速带 / 超级冲刺等外部动量：按 overspeedDecel 缓慢回落到跑速上限。
+    // 不能用输入的 Math.min(..., maxRunSpeed) 直接钳，否则机关速度一帧就被吃掉。
+    if (Math.abs(b.vx) > maxV) {
+      const sign = Math.sign(b.vx);
+      b.vx = sign * Math.max(maxV, Math.abs(b.vx) - PLAYER.overspeedDecel * dt);
+    }
+
+    // 蹬墙跳后短暂锁水平输入：玩家通常还按着朝墙方向，不锁会立刻抵消推离速度
+    if (this.wallJumpLockT <= 0) {
+      if (input.left && !input.right) {
+        this.facing = -1;
+        if (b.vx > -maxV) b.vx = Math.max(b.vx - accel * dt, -maxV);
+      } else if (input.right && !input.left) {
+        this.facing = 1;
+        if (b.vx < maxV) b.vx = Math.min(b.vx + accel * dt, maxV);
+      } else if (Math.abs(b.vx) <= maxV) {
+        const d = decel * dt;
+        b.vx = Math.abs(b.vx) <= d ? 0 : b.vx - Math.sign(b.vx) * d;
+      }
     }
 
     // ---------- 跳跃 ----------
@@ -281,6 +322,7 @@ export class Platformer {
         this.facing = b.wallDir === 1 ? -1 : 1;
         this.justWallJumped = true;
         this.events.wallJumped = true;
+        this.wallJumpLockT = PLAYER.wallJumpLock;
       } else {
         b.vy = PLAYER.jumpSpeed * (canGroundJump ? 1 : 0.94);
         if (!canGroundJump) {
@@ -290,21 +332,33 @@ export class Platformer {
           this.events.jumped = true;
         }
         this.justJumped = true;
+        this.wallJumpLockT = 0;
       }
+      this.jumpAscending = true;
+      this.superDashGrace = 0;
       b.onGround = false;
       this.coyote = 0;
     }
 
-    // 松开跳跃键 → 截断上升（可变跳高）
-    if (!input.jumpHeld && b.vy < 0) b.vy *= 0.92;
+    // 松开跳跃键 → 一次性截断上升（可变跳高）。
+    // 只作用于玩家自己发起的跳跃/蹬墙跳：弹跳板、上冲等外部冲量不受跳键影响。
+    if (this.jumpAscending && !input.jumpHeld) {
+      if (b.vy < 0) b.vy *= PLAYER.jumpReleaseCut;
+      this.jumpAscending = false;
+    }
 
     // 重力由 physics-engine 在 world.step() 内施加（GRAVITY、终端速度、贴墙下滑在 physicsStep 里约束）
     this.physicsStep(dt, false);
+
+    // 下冲在宽限期内落地 → 超级冲刺（避免冲刺计时差一帧就整个机关失效）
+    if (this.superDashGrace > 0 && this.dashDY > 0 && b.onGround) this.applySuperdash();
+    if (b.vy >= 0) this.jumpAscending = false;
 
     // ---------- 状态 ----------
     if (b.onGround) {
       this.coyote = PLAYER.coyoteTime;
       this.airJumpsLeft = this.maxAirJumps;
+      this.jumpAscending = false;
       this.state = Math.abs(b.vx) > 10 ? 'run' : 'idle';
     } else if (b.onWall) {
       this.state = 'wall-slide';
@@ -333,38 +387,64 @@ export class Platformer {
     this.events.dashed = true;
     this.events.dashDX = this.dashDX;
     this.events.dashDY = this.dashDY;
+    this.jumpAscending = false;
+    this.wallJumpLockT = 0;
+    this.superDashGrace = 0;
   }
 
   private stepDash(dt: number) {
     const b = this.body;
+    const wasGrounded = b.onGround;
+    // 冲刺计时只在这里扣一次（旧实现 fixedStep 顶部也扣一次，导致冲刺只有一半时长）
     this.dashTimer -= dt;
     b.vx = this.dashDX * PLAYER.dashSpeed;
     b.vy = this.dashDY * PLAYER.dashSpeed;
     // 冲刺帧不走重力（与旧版一致）：临时把引擎重力设 0，步进后恢复
     this.physicsStep(dt, true);
 
-    // 下冲触地 → 超级冲刺（结束冲刺并沿 facing 向前弹射）
+    // 下冲触地 → 超级冲刺
     if (this.dashDY > 0 && b.onGround) {
-      b.vx = this.facing * PLAYER.maxRunSpeed * PLAYER.superdashMult;
-      b.vy = 0;
-      this.dashTimer = 0;
-      this.state = b.onGround ? 'run' : 'air';
-      this.events.superdashed = true;
+      this.applySuperdash();
       return;
     }
 
-    if (this.dashTimer <= 0) {
-      if (this.dashDY === 0) {
-        // 水平冲刺：沿用原收尾（保留水平动量）
-        b.vx = this.dashDX * PLAYER.maxRunSpeed * 0.9;
-        b.vy = 0;
-      } else {
-        // 上/下/斜向：保留部分冲刺速度
-        b.vx = this.dashDX * PLAYER.dashSpeed * PLAYER.dashEndKeep;
-        b.vy = this.dashDY * PLAYER.dashSpeed * PLAYER.dashEndKeep;
-      }
-      this.state = 'air';
+    // 空中冲刺落地即收招：不在落地后继续以 420px/s 滑行，落地立刻恢复操作
+    if (!wasGrounded && b.onGround) {
+      this.finishDash(true);
+      return;
     }
+
+    if (this.dashTimer <= 0) this.finishDash();
+  }
+
+  /** 冲刺收尾：保留部分动量；下冲收尾给一小段宽限，落地仍可触发超级冲刺 */
+  private finishDash(landed = false) {
+    const b = this.body;
+    if (this.dashDY === 0) {
+      // 水平冲刺：保留水平动量
+      b.vx = this.dashDX * PLAYER.maxRunSpeed * 0.9;
+      b.vy = 0;
+    } else {
+      // 上/下/斜向：保留部分冲刺速度
+      b.vx = this.dashDX * PLAYER.dashSpeed * PLAYER.dashEndKeep;
+      b.vy = this.dashDY * PLAYER.dashSpeed * PLAYER.dashEndKeep;
+      if (this.dashDY > 0) this.superDashGrace = PLAYER.superdashGrace;
+    }
+    if (landed) b.vy = 0;
+    this.dashTimer = 0;
+    this.state = 'air';
+  }
+
+  /** 下冲触地：沿 facing 向前弹射（速度高于跑速上限，由 overspeedDecel 自然回落） */
+  private applySuperdash() {
+    const b = this.body;
+    b.vx = this.facing * PLAYER.maxRunSpeed * PLAYER.superdashMult;
+    b.vy = 0;
+    this.dashTimer = 0;
+    this.superDashGrace = 0;
+    this.jumpAscending = false;
+    this.state = b.onGround ? 'run' : 'air';
+    this.events.superdashed = true;
   }
 
   // ---------- 引擎同步 ----------
@@ -450,6 +530,7 @@ export class Platformer {
         this.events.landImpactVy = Math.max(this.events.landImpactVy, preStepVy);
       }
       b.dropping = false;
+      this.jumpAscending = false;
     } else if (b.dropping && !this.physics.playerOverlapsOneWay(b.x, b.y, b.w, b.h)) {
       b.dropping = false;
     }
@@ -477,6 +558,11 @@ export class Platformer {
     this.pendingJump = false;
   }
 
+  /** 外部竖直冲量（弹跳板等）触发后调用：不要被“松键截断”误伤 */
+  clearJumpCut() {
+    this.jumpAscending = false;
+  }
+
   get tileX() {
     return Math.floor(this.cx / TILE);
   }
@@ -501,6 +587,9 @@ export class Platformer {
       justLanded: this.justLanded,
       justWallJumped: this.justWallJumped,
       justJumped: this.justJumped,
+      jumpAscending: this.jumpAscending,
+      wallJumpLockT: this.wallJumpLockT,
+      superDashGrace: this.superDashGrace,
       pendingJump: this.pendingJump,
       pendingDash: this.pendingDash,
       accumulator: this.accumulator,
@@ -522,6 +611,9 @@ export class Platformer {
     this.justLanded = s.justLanded;
     this.justWallJumped = s.justWallJumped;
     this.justJumped = s.justJumped;
+    this.jumpAscending = s.jumpAscending;
+    this.wallJumpLockT = s.wallJumpLockT;
+    this.superDashGrace = s.superDashGrace;
     this.pendingJump = s.pendingJump;
     this.pendingDash = s.pendingDash;
     this.accumulator = s.accumulator;

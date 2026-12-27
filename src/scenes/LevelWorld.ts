@@ -8,7 +8,7 @@
  */
 
 import Phaser from 'phaser';
-import { FEEL, PLAYER, TILE } from '../core/config';
+import { CAMERA, FEEL, PLAYER, TILE } from '../core/config';
 import { Audio } from '../core/audio';
 import { Input } from '../core/controls';
 import { GridPhysics } from '../core/grid-physics';
@@ -128,6 +128,8 @@ export class LevelWorld {
   private portalStarT = 0;
   private hitstopT = 0;
   private heroBaseVisible = true;
+  /** 相机前瞻距离（px，平滑后的值） */
+  private camLook = CAMERA.ahead;
 
   state: WorldState = 'playing';
   elapsed = 0;
@@ -431,9 +433,11 @@ export class LevelWorld {
     // physics-engine 固定 60Hz 步进：传入渲染帧间隔（ms），内部按累加器执行 0~N 步
     this.player.step(inp, dt * 1000);
 
-    this.playerGfx.setPosition(this.player.cx, this.player.cy);
+    // 渲染位置用步间外推，避免高刷新率屏幕上角色逐帧跳格
+    this.playerGfx.setPosition(this.player.renderCx, this.player.renderCy);
     this.playerGfx.setScale(this.player.facing, 1);
 
+    this.updateCameraLook(dt);
     this.consumeActionEvents();
 
     this.checkHazards();
@@ -704,6 +708,21 @@ export class LevelWorld {
     this.fxSquare.emitParticle(count, x, y - 1);
   }
 
+  /**
+   * 相机前瞻：朝向前瞻 + 速度前瞻，平滑过渡。
+   * 只影响相机，不参与任何物理/判定，正式关卡与编辑器试玩共用。
+   */
+  private updateCameraLook(dt: number) {
+    const b = this.player.body;
+    const target = Phaser.Math.Clamp(
+      this.player.facing * CAMERA.lookBase + b.vx * CAMERA.lookVel,
+      -CAMERA.lookMax,
+      CAMERA.lookMax,
+    );
+    this.camLook += (target - this.camLook) * Math.min(1, dt * CAMERA.lookLerp);
+    this.scene.cameras.main.setFollowOffset(-this.camLook, 0);
+  }
+
   private updateMovers(dt: number) {
     for (const m of this.movers) {
       m.t += dt;
@@ -770,6 +789,8 @@ export class LevelWorld {
         if (kind === 'bounce' && this.overlapsPlayer(px, py + 10, TILE, 6) && b.vy >= 0) {
           b.vy = PLAYER.bounceVy;
           b.onGround = false;
+          // 弹跳板是外部冲量：不能被“松开跳跃键截断上升”误伤
+          this.player.clearJumpCut();
           this.player.syncBody();
           this.stretchT = Math.max(this.stretchT, 0.14);
           const pad = this.bounces.find((bp) => Math.abs(bp.img.x - px) < 1 && Math.abs(bp.img.y - (py + TILE)) < 1);

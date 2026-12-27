@@ -13,18 +13,27 @@ export const PLAYER = {
   runDecel: 2600,
   maxRunSpeed: 210,
   airAccelMult: 0.85,
-  airDecelMult: 0.45,
-  jumpSpeed: -395,
-  wallJumpHSpeed: 220,
+  /** 空中不按方向时的减速比例：保持跳跃弧线，不再一松手就“急刹” */
+  airDecelMult: 0.12,
+  /** 超过跑速上限的动量（加速带 / 超级冲刺）回落到上限的减速度（px/s²） */
+  overspeedDecel: 600,
+  jumpSpeed: -408,
+  wallJumpHSpeed: 240,
   wallJumpVSpeed: -380,
-  coyoteTime: 0.09, // 秒
-  jumpBuffer: 0.1, // 秒
+  coyoteTime: 0.1, // 秒
+  jumpBuffer: 0.12, // 秒
+  /** 松开跳跃键时对上升速度的一次性截断倍率（可变跳高） */
+  jumpReleaseCut: 0.7,
+  /** 蹬墙跳后忽略水平输入的时长，避免“按住朝墙方向”把推离速度立刻抵消（秒） */
+  wallJumpLock: 0.12,
   dashSpeed: 420,
   dashTime: 0.14,
   /** 冲刺结束保留的冲刺速度比例（非水平冲的收尾） */
   dashEndKeep: 0.6,
   /** 下冲触地弹射（超级冲刺）的水平速度倍率（相对 maxRunSpeed） */
   superdashMult: 1.6,
+  /** 下冲结束后仍可触发超级冲刺的宽限（秒），避免差一两像素就失效 */
+  superdashGrace: 0.06,
   wallSlideSpeed: 120,
   /** 弹跳板触发的竖直初速度（游戏场景与仿真共用同一数值，避免手感漂移） */
   bounceVy: -620,
@@ -33,10 +42,18 @@ export const PLAYER = {
 } as const;
 
 export const CAMERA = {
-  lerp: 0.08,
-  ahead: 40,
-  deadzoneX: 8,
-  deadzoneY: 6,
+  lerp: 0.16,
+  ahead: 24,
+  deadzoneX: 4,
+  deadzoneY: 3,
+  /** 朝向基础前瞻距离（px） */
+  lookBase: 24,
+  /** 速度前瞻系数（px / (px/s)） */
+  lookVel: 0.12,
+  /** 前瞻距离上限（px） */
+  lookMax: 56,
+  /** 前瞻平滑速度（1/s） */
+  lookLerp: 8,
 } as const;
 
 /**
