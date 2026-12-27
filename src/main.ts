@@ -102,8 +102,10 @@ function loadInfinityLevel() {
   const width = infinityWidth(round);
   // 难度到顶后继续加“强度”：更密尖刺/冲刺坑、更少落脚
   const intensity = Math.min(1, Math.max(0, (round - 8) / 12));
-  let res = generateMap({ difficulty: diff, width, intensity });
-  if (!res) res = generateMap({ difficulty: Math.max(0.2, diff - 0.1), width, intensity }); // 极小概率兜底
+  // simulate:false —— 生成器内部已用物理 bot 逐段实走验证可通关，
+  // 这里不再跑项目自带仿真（单次约 0.4s），保证过图切换即时。
+  let res = generateMap({ difficulty: diff, width, intensity, simulate: false });
+  if (!res) res = generateMap({ difficulty: Math.max(0.2, diff - 0.1), width, intensity, simulate: false }); // 极小概率兜底
   if (!res) {
     infinityMode = false;
     UI.showTitle();
