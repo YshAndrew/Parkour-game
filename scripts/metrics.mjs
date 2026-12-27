@@ -51,11 +51,11 @@ for (const file of files) {
 // ---------- 生成样本 ----------
 console.log('\n== 生成样本（固定种子，宽 240） ==');
 const CASES = [
-  { diff: 0.1, minSpan: 4.0, minDash: 0, maxFlat: 24 },
-  { diff: 0.3, minSpan: 7.5, minDash: 0, maxFlat: 24 },
-  { diff: 0.5, minSpan: 9.0, minDash: 0, maxFlat: 24 },
-  { diff: 0.7, minSpan: 10.0, minDash: 0, maxFlat: 24 },
-  { diff: 1.0, minSpan: 12.0, minDash: 1.8, maxFlat: 24 },
+  { diff: 0.1, minSpan: 12.0, minVSteps: 8, minDash: 0, maxFlat: 18 },
+  { diff: 0.3, minSpan: 14.0, minVSteps: 8, minDash: 0, maxFlat: 18 },
+  { diff: 0.5, minSpan: 13.0, minVSteps: 8, minDash: 0, maxFlat: 18 },
+  { diff: 0.7, minSpan: 12.0, minVSteps: 6, minDash: 0, maxFlat: 18 },
+  { diff: 1.0, minSpan: 14.0, minVSteps: 8, minDash: 1.2, maxFlat: 18 },
 ];
 const PER_CASE = 10;
 const WIDTH = 240;
@@ -67,6 +67,7 @@ for (const c of CASES) {
   let routeCount = 0;
   let span = 0;
   let dash = 0;
+  let vsteps = 0;
   let maxFlat = 0;
   let coverage = 0;
   for (let i = 0; i < PER_CASE; i++) {
@@ -77,26 +78,29 @@ for (const c of CASES) {
     const mm = measureMap(res.rows);
     span += mm.verticalSpan;
     dash += mm.dashGaps;
+    vsteps += mm.verticalSteps;
     maxFlat = Math.max(maxFlat, mm.maxFlat);
     coverage += mm.coverage;
     if (mm.eReachable) routeCount++;
   }
   const avgSpan = span / Math.max(1, okCount);
   const avgDash = dash / Math.max(1, okCount);
+  const avgV = vsteps / Math.max(1, okCount);
   const avgCov = coverage / Math.max(1, okCount);
   const pass =
     okCount === PER_CASE &&
     routeCount === PER_CASE &&
     avgSpan >= c.minSpan &&
     avgDash >= c.minDash &&
+    avgV >= (c.minVSteps ?? 0) &&
     maxFlat <= c.maxFlat &&
     avgCov >= COV_MIN;
   ok(
     `难度 ${c.diff.toFixed(2)}`,
     pass,
     `生成 ${okCount}/${PER_CASE}｜路线 ${routeCount}/${PER_CASE}｜平均高差 ${avgSpan.toFixed(1)}（≥${c.minSpan}）｜` +
-      `平均冲刺坑 ${avgDash.toFixed(1)}（≥${c.minDash}）｜最长平段 ${maxFlat}（≤${c.maxFlat}）｜` +
-      `覆盖率 ${(avgCov * 100).toFixed(1)}%（≥${COV_MIN * 100}%）`,
+      `垂直步 ${avgV.toFixed(1)}（≥${c.minVSteps ?? 0}）｜平均冲刺坑 ${avgDash.toFixed(1)}（≥${c.minDash}）｜` +
+      `最长平段 ${maxFlat}（≤${c.maxFlat}）｜覆盖率 ${(avgCov * 100).toFixed(1)}%（≥${COV_MIN * 100}%）`,
   );
 }
 

@@ -21,8 +21,8 @@ import type { PhysicsEnv } from './physics-env.ts';
 
 /** 生成网格总行数（P2：32 行，可玩高度 6–26） */
 export const GEN_ROWS = 32;
-const LAVA_ROW = 29; // 底部岩浆整条
-const BASE_ROW = 30; // 基岩 30/31
+/** 局部岩浆池所在行（不再整条铺满；掉出底部由虚空死亡接管） */
+const LAVA_ROW = 29;
 const ROW_MIN = 6; // 平台带最高行
 const ROW_MAX = 26; // 平台带最低行
 const ROW_START = 22; // 起始平台带行
@@ -271,6 +271,7 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
 
   // 3) 主填充：在终局区之前
   let forcedDropDone = false;
+  let verticalDone = false;
   const chasmRate = p.chasmChance * (profile === 'descent' ? 1.5 : profile === 'climb' ? 0.6 : 1);
   // 窄图的冲刺坑不需要 30 格窗口，否则填充区根本放不下
   const dashRoom = width < 140 ? 24 : 30;
@@ -285,10 +286,30 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
       const drop = randInt(rng, 4, Math.min(STEP_DOWN_MAX, ROW_MAX - row));
       if (drop >= 3) {
         pushGap(randInt(rng, 2, Math.min(5, p.maxGap)), 'gap', row + drop);
-        pushRun(randInt(rng, 8, 11));
+        pushRun(randInt(rng, 5, 8));
         continue;
       }
       forcedDropDone = true;
+    }
+
+    // 垂直塔/竖井：3~5 层短平台，每层贴边升/降 2 行，强制主线出现真正的垂直段。
+    // 每张图至少来一次，之后按概率追加。
+    if (remaining > 24 && (!verticalDone || rng() < 0.38)) {
+      const up = rng() < 0.5;
+      const levels = randInt(rng, 3, 5);
+      let moved = 0;
+      for (let i = 0; i < levels; i++) {
+        const d = up ? -STEP_UP_MAX : Math.min(3, STEP_UP_MAX);
+        if ((up && row + d < ROW_MIN) || (!up && row + d > ROW_MAX)) break;
+        pushStep(d);
+        pushRun(randInt(rng, 2, 4));
+        moved++;
+      }
+      if (moved > 0) {
+        verticalDone = true;
+        pushRun(randInt(rng, 4, 7));
+        continue;
+      }
     }
 
     // 冲刺坑（前一段必须有 ≥8 格助跑，否则路线图判定跳不过去）
@@ -297,7 +318,7 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
     if (p.dashGapMax > 0 && r < p.dashGapChance && remaining > dashRoom && hasRunway) {
       const w = randInt(rng, Math.max(7, p.dashGapMax - 2), p.dashGapMax);
       pushGap(w, 'dashGap');
-      pushRun(randInt(rng, 7, 10));
+      pushRun(randInt(rng, 5, 8));
       continue;
     }
 
@@ -306,7 +327,7 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
       const drop = randInt(rng, 3, Math.min(STEP_DOWN_MAX, ROW_MAX - row));
       if (drop >= 3) {
         pushGap(randInt(rng, 2, Math.min(5, p.maxGap)), 'gap', row + drop);
-        pushRun(randInt(rng, 8, 12));
+        pushRun(randInt(rng, 5, 8));
         continue;
       }
     }
@@ -324,14 +345,14 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
         );
         pushRun(randInt(rng, 2, 4), '=');
       }
-      pushRun(randInt(rng, 6, 9));
+      pushRun(randInt(rng, 4, 7));
       continue;
     }
 
     // 普通坑
     if (r < 0.62) {
       pushGap(randIntBias(rng, 1, p.maxGap, p.diff), 'gap');
-      pushRun(randInt(rng, 8, 12));
+      pushRun(randInt(rng, 5, 8));
       continue;
     }
 
@@ -341,7 +362,7 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
     const up = upMax > 0 && (downMax === 0 || rng() < upBias);
     const delta = randInt(rng, 1, up ? upMax : Math.max(1, downMax));
     pushStep(up ? -delta : delta);
-    pushRun(randInt(rng, 8, 12));
+    pushRun(randInt(rng, 4, 7));
   }
 
   // 4) 终局区：挑战段恰好填满 [x, safeStart)，最后 SAFE_W 格是安全跑道
@@ -392,11 +413,6 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
 function newGrid(width: number): string[][] {
   const g: string[][] = [];
   for (let y = 0; y < GEN_ROWS; y++) g.push(new Array(width).fill('.'));
-  for (let x = 0; x < width; x++) {
-    g[LAVA_ROW][x] = '~';
-    g[BASE_ROW][x] = '#';
-    g[BASE_ROW + 1][x] = '#';
-  }
   return g;
 }
 
@@ -448,7 +464,7 @@ function decorate(
     const surfRow = seg.row - 1;
 
     // 高空弹跳小岛：3~5 格单向平台，中间一格弹跳板，上面撒金币
-    if (isles < maxIsles && segW >= (narrow ? 8 : 10) && rng() < isleChance) {
+    if (isles < maxIsles && segW >= (narrow ? 6 : 9) && rng() < isleChance) {
       const skyW = randInt(rng, 3, 5);
       const skyRow = seg.row - 5 - randInt(rng, 0, 1);
       const sx0 = randInt(rng, seg.x0 + 1, Math.max(seg.x0 + 1, seg.x1 - skyW));
@@ -465,7 +481,7 @@ function decorate(
     }
 
     // 加速带：仅当本段后接 ≤6 格普通坑（方向向右，与主线推进一致）
-    if (boosts < 3 && segW >= 8 && rng() < boostChance) {
+    if (boosts < 3 && segW >= (narrow ? 5 : 8) && rng() < boostChance) {
       const nextGap = layout.links.find((l) => l.left === i && l.kind === 'gap' && l.w <= 6);
       const bx = seg.x1 - 1;
       if (nextGap && bx - 1 > seg.x0 && isEmpty(g, bx, surfRow) && isEmpty(g, bx - 1, surfRow)) {
@@ -525,6 +541,19 @@ function renderGrid(layout: Layout, rng: () => number, p: GenParams, width: numb
   put(g, width - 2, last.row - 1, 'E');
 
   const safeStart = width - SAFE_W;
+
+  // 2.2) 局部岩浆池：底部不再整条铺满，只在部分坑下方放 2~4 格岩浆；
+  //      掉到没有岩浆的空隙就是虚空死亡（LevelWorld / simulate 已有底部坠落判定）。
+  const poolChance = 0.32 + 0.35 * p.diff;
+  for (const link of layout.links) {
+    if (link.kind === 'step' || link.w < 2) continue;
+    if (rng() > poolChance) continue;
+    const left = layout.segs[link.left];
+    if (!left) continue;
+    const n = Math.min(link.w, randInt(rng, 2, 4));
+    const px0 = left.x1 + 1 + randInt(rng, 0, Math.max(0, link.w - n));
+    for (let x = px0; x < px0 + n; x++) put(g, x, LAVA_ROW, '~');
+  }
 
   // 2.5) 装饰性机关（高空单向平台 + 弹跳板 / 加速带 / 移动平台），不改变主线结构
   decorate(g, layout, rng, p, width, placed);
@@ -700,13 +729,14 @@ function difficultyGates(diff: number, span: number, dashGaps: number, maxFlat: 
   const spanScale = Math.min(1, width / 160);
   const needSpan = (v: number) => Math.max(3, Math.round(v * spanScale));
   if (diff >= 0.9) {
-    if (span < needSpan(10)) issues.push(`高差 ${span} < ${needSpan(10)}（0.9+ 需要明显垂直跨度）`);
+    if (span < needSpan(15)) issues.push(`高差 ${span} < ${needSpan(15)}（0.9+ 需要明显垂直跨度）`);
     if (width >= 140 && dashGaps < 2) issues.push(`冲刺坑 ${dashGaps} < 2`);
-    if (maxFlat > 24) issues.push(`最长平段 ${maxFlat} > 24`);
+    if (maxFlat > 18) issues.push(`最长平段 ${maxFlat} > 18`);
   } else if (diff >= 0.75) {
+    if (span < needSpan(13)) issues.push(`高差 ${span} < ${needSpan(13)}`);
     if (width >= 140 && dashGaps < 1) issues.push('0.75+ 至少 1 个 7~9 格冲刺坑');
   } else if (diff >= 0.7) {
-    if (span < needSpan(8)) issues.push(`高差 ${span} < ${needSpan(8)}`);
+    if (span < needSpan(11)) issues.push(`高差 ${span} < ${needSpan(11)}`);
   }
   return issues;
 }

@@ -13,6 +13,7 @@ import { Audio } from '../core/audio';
 import { Input } from '../core/controls';
 import { GridPhysics } from '../core/grid-physics';
 import { Platformer } from '../core/physics-player';
+import { applyRide, shouldRide } from '../core/mover-ride';
 import type { Rect } from '../core/physics-player';
 import { standPos } from '../core/map-format';
 import type { ParsedLevel } from '../core/map-format';
@@ -44,8 +45,9 @@ export interface Mover {
   speed: number;
   t: number;
   dx: number;
-  /** 上一帧是否载着玩家（持续乘坐判定用） */
-  carrying?: boolean;
+  dy: number;
+  /** 本帧是否判定为乘坐（物理步进后据此应用位移） */
+  riding?: boolean;
 }
 
 export type WorldState = 'playing' | 'dead' | 'win';
@@ -307,6 +309,7 @@ export class LevelWorld {
             speed: 1.6, // 角速度 rad/s
             t: 0,
             dx: 0,
+            dy: 0,
           });
         }
       }
@@ -431,6 +434,8 @@ export class LevelWorld {
 
     // physics-engine 固定 60Hz 步进：传入渲染帧间隔（ms），内部按累加器执行 0~N 步
     this.player.step(inp, dt * 1000);
+    // 载人位移必须在物理步进之后应用，否则会被重力/碰撞抵消成抖动
+    this.applyMoverCarry();
 
     this.playerGfx.setPosition(this.player.cx, this.player.cy);
     this.playerGfx.setScale(this.player.facing, 1);
@@ -712,32 +717,45 @@ export class LevelWorld {
       const nx = m.axis === 'x' ? m.origin + off : m.rect.x + m.rect.w / 2;
       const ny = m.axis === 'y' ? m.origin + off : m.rect.y + m.rect.h / 2;
       m.dx = nx - (m.rect.x + m.rect.w / 2);
+      m.dy = ny - (m.rect.y + m.rect.h / 2);
       m.rect.x = nx - m.rect.w / 2;
       m.rect.y = ny - m.rect.h / 2;
       m.gfx.setPosition(nx, ny);
 
-      // 载人：只有“正在乘坐本平台”或“正下落落在平台上”才算踩上，防止平台从下方/侧向
-      // 顶进角色时把站地上的玩家“偷”上平台（头顶穿模的根因）。
+      // 只做“本帧是否乘坐”的判定，不改角色坐标；
+      // 真正的位移在 player.step() 之后统一应用，避免物理步进把吸附结果再顶回去（抖动根因）。
       const b = this.player.body;
       const feet = b.y + b.h;
-      const wasCarried = m.carrying === true;
       const horizontallyOn = b.x + b.w > m.rect.x && b.x < m.rect.x + m.rect.w;
       const centerOver = b.x + b.w / 2 > m.rect.x && b.x + b.w / 2 < m.rect.x + m.rect.w;
-      const onTop =
-        feet >= m.rect.y - 3 &&
-        feet <= m.rect.y + 5 &&
-        horizontallyOn &&
-        b.vy >= 0 &&
-        (wasCarried || (!b.onGround && b.vy > 60 && centerOver));
-      if (onTop) {
-        b.x += m.dx;
-        b.y = m.rect.y - b.h;
-        b.vy = 0;
-        b.onGround = true;
-        m.carrying = true;
-      } else {
-        m.carrying = false;
+      m.riding = shouldRide({
+        wasRiding: m.riding === true,
+        horizontallyOn,
+        centerOver,
+        feet,
+        prevTop: m.rect.y - m.dy,
+        top: m.rect.y,
+        vy: b.vy,
+        onGround: b.onGround,
+      });
+    }
+  }
+
+  /** 物理步进后应用移动平台位移：横向跟随、脚底贴顶、清零竖直速度 */
+  private applyMoverCarry() {
+    const b = this.player.body;
+    for (const m of this.movers) {
+      if (!m.riding) continue;
+      // 本帧已起跳/被弹起则放弃承载，避免把角色按回平台
+      if (b.vy < -20) {
+        m.riding = false;
+        continue;
       }
+      if (b.x + b.w <= m.rect.x || b.x >= m.rect.x + m.rect.w) {
+        m.riding = false;
+        continue;
+      }
+      applyRide(b, m.rect.y, m.dx);
     }
   }
 

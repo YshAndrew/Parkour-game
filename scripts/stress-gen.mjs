@@ -43,9 +43,9 @@ for (const d of DIFFS) {
 
     // 门禁（与生成器口径一致，独立复算）
     const bad =
-      (d >= 0.9 && (res.verticalSpan < 10 || res.dashGaps < 2 || res.maxFlat > 24)) ||
-      (d >= 0.75 && d < 0.9 && res.dashGaps < 1) ||
-      (d >= 0.7 && d < 0.9 && res.verticalSpan < 8);
+      (d >= 0.9 && (res.verticalSpan < 15 || res.dashGaps < 2 || res.maxFlat > 18)) ||
+      (d >= 0.75 && d < 0.9 && (res.dashGaps < 1 || res.verticalSpan < 13)) ||
+      (d >= 0.7 && d < 0.75 && res.verticalSpan < 11);
     if (bad) gate++;
 
     // 结尾安全区污染检查

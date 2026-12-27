@@ -263,8 +263,8 @@ export function buildRouteGraph(rows: string[], env: PhysicsEnv = DEFAULT_ENV): 
     radj[to].push(from);
     edges++;
   };
-  /** 跳跃代价：跨度越大越贵，跨 1 格的台阶也比走路贵，保证能走就不跳 */
-  const jumpCost = (dx: number, dy: number) => 4 + Math.abs(dx) + Math.max(0, dy);
+  /** 跳跃代价：跨度越大越贵；宁可走一段再小跳，也不要用一次长跳“跳过”整段垂直台阶 */
+  const jumpCost = (dx: number, dy: number) => 6 + 2 * Math.abs(dx) + Math.max(0, dy);
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {

@@ -24,6 +24,8 @@ export interface MapMetrics {
   height: number;
   verticalSpan: number;
   dashGaps: number;
+  /** 垂直步数：代表路线里小跨度上下移动的次数（近邻跨行） */
+  verticalSteps: number;
   maxFlat: number;
   viableTiles: number;
   standTiles: number;
@@ -83,6 +85,14 @@ export function measureMap(rows: string[], env: PhysicsEnv = DEFAULT_ENV): MapMe
     if (!blocked) dashGaps++;
   }
 
+  // 垂直步数：近邻跨行（±4 行内、水平 ≤4 格），用来约束“只有水平跑酷”的退化
+  let verticalSteps = 0;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1];
+    const b = path[i];
+    if (b.y !== a.y && Math.abs(b.y - a.y) <= 4 && Math.abs(b.x - a.x) <= 4) verticalSteps++;
+  }
+
   // 最长平段：连续 `#`，排除危险正上方与岩浆行及其下方（与生成器 maxFlat 同口径）
   let maxFlat = 0;
   let lavaRow = height;
@@ -118,6 +128,7 @@ export function measureMap(rows: string[], env: PhysicsEnv = DEFAULT_ENV): MapMe
     height,
     verticalSpan,
     dashGaps,
+    verticalSteps,
     maxFlat,
     viableTiles,
     standTiles,
