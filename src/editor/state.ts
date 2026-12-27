@@ -3,6 +3,9 @@
  * 编辑器场景 / 试玩场景 / DOM 面板都订阅同一份状态。
  */
 
+import { DEFAULT_ENV, normalizeEnv } from '../core/physics-env.ts';
+import type { PhysicsEnv } from '../core/physics-env.ts';
+
 export type Theme = 'forest' | 'cave' | 'sky';
 
 export interface LevelMeta {
@@ -15,6 +18,7 @@ export interface LevelMeta {
 export interface EditorState {
   rows: string[];
   meta: LevelMeta;
+  physics: PhysicsEnv;
 }
 
 /** 新图默认模板（已通过 check:maps 的骨架） */
@@ -36,6 +40,7 @@ const defaultMeta = (): LevelMeta => ({
 export const editorState: EditorState = {
   rows: TEMPLATE_ROWS.map((r) => r),
   meta: defaultMeta(),
+  physics: { ...DEFAULT_ENV },
 };
 
 type Listener = () => void;
@@ -92,10 +97,16 @@ export function setMeta(patch: Partial<LevelMeta>) {
   notify();
 }
 
+export function setPhysics(patch: Partial<PhysicsEnv>) {
+  editorState.physics = normalizeEnv({ ...editorState.physics, ...patch });
+  notify();
+}
+
 /** 重置为默认模板关卡 */
 export function newLevel() {
   editorState.rows = TEMPLATE_ROWS.map((r) => r);
   editorState.meta = defaultMeta();
+  editorState.physics = { ...DEFAULT_ENV };
   notify();
 }
 

@@ -18,6 +18,8 @@
 
 import { validateGrid } from './validate.ts';
 import { simulateGrid } from './simulate.ts';
+import { DEFAULT_ENV } from './physics-env.ts';
+import type { PhysicsEnv } from './physics-env.ts';
 
 // ---------- 网格常量 ----------
 
@@ -45,6 +47,8 @@ export interface GenOptions {
   seed?: number;
   /** 是否跑仿真挑 bot 零死亡的种子；默认 true（false 时首个合格种子即返回） */
   simulate?: boolean;
+  /** 关卡级物理环境；缺省默认重力/无风 */
+  env?: PhysicsEnv;
 }
 
 export interface SimInfo {
@@ -418,6 +422,7 @@ export function generateMap(opts: GenOptions = {}): GenResult | null {
   // 宽度取整防御（编辑器/CLI 已传整数，防止异常输入产生非法 Array 长度）
   const width = Math.max(48, Math.floor(opts.width ?? 80));
   const doSim = opts.simulate ?? true;
+  const env = opts.env ?? DEFAULT_ENV;
   const baseSeed = opts.seed ?? Math.floor(Math.random() * 1e9);
 
   let best: GenResult | null = null;
@@ -434,7 +439,7 @@ export function generateMap(opts: GenOptions = {}): GenResult | null {
     const vOk = validateGrid(rows).ok;
     if (!vOk || issues.length > 0) continue;
 
-    const sim = doSim ? simulateGrid(rows) : null;
+    const sim = doSim ? simulateGrid(rows, env) : null;
     const res: GenResult = {
       rows,
       width,

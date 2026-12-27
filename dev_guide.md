@@ -1,10 +1,27 @@
-# 像素跑酷 Parkour-game 交接文档（全量合并版）
+# 像素跑酷 Parkour-game 开发与交接指南（dev_guide）
 
 > **读者**：后续接手本项目做二次开发、美术迭代或排障的 AI agent / 开发者。按「看到文档就能直接上手改代码」的标准编写。
 > **最后更新**：2026-12-27。
-> **合并来源**：本文件已完整吸收并取代根目录原 `交接文档1.md`～`交接文档4.md`（2026-10-07 四份分册）以及原 `交接文档-合并.md`（含 2026-10-07 合并收尾、2026-12-18 physics-engine v1.0.0 与 PR #2 `LevelWorld` 重构附录），同时新增 **2026-12-26～27「暮色苔岩遗迹」视觉与动画全量重做**（见 §10 与附录 C）以及 **2026-12-27 旧未完成版 `pixel-parkour-source.zip` 方向与模块合并**（音频体系、中英 i18n、顿帧与动态道具、P2 契约、第 8 关壁跃堡垒，见 **§15**）。原 `交接文档1~4.md` 已从工作区移除（仍可从 git HEAD 找回），今后**只维护这一份交接文档**。
+> **文档定位**：本文件同时承担**交接文档**与**长期规划**两个职责。旧文件 `交接文档-合并.md` 已重命名为 `dev_guide.md`，今后只维护这一份；原 `交接文档1~4.md` 已从工作区移除（仍可从 git HEAD 找回）。
+> **内容来源**：完整保留原合并版全部交接内容，并新增 §17 长期规划（生成器 / 校验器 / 路线可视化 / 物理环境 / 编辑器演进）。
 > **冲突处理原则**：旧文档之间或旧文档与代码不一致时，一律以**当前代码现状**为准。旧文档中的过时结论已在 §0.3 集中纠偏，正文中不再保留错误说法。
 > **项目根**：`D:\files\code\Parkour-game` ｜ **远程仓库**：`https://github.com/YshAndrew/Parkour-game.git`（公开）｜ **Pages 站点**：`https://YshAndrew.github.io/Parkour-game/`
+
+---
+
+## 文档导航
+
+| 章节 | 内容 |
+| --- | --- |
+| §0–§4 | 项目速览、架构、物理手感、地图格式、关卡内容 |
+| §5 | 自动生成器（当前算法与参数） |
+| §6 | 可通关性仿真与 bot |
+| §7–§11 | 无限模式、设置、视觉、存档、部署 |
+| §12–§16 | 回归、踩坑、合并记录、背景视差 |
+| **§17** | **长期规划（Roadmap）与待研究问题** |
+| 附录 A–C | 变更年表、物理引擎速查、视觉重做记录 |
+
+> 维护规则：改 `physics-player.ts` / `generator.ts` / `validate.ts` / `simulate.ts` / `route-graph.ts` 时，必须同步更新本文件对应章节与 §17 状态。
 
 ---
 
@@ -833,6 +850,78 @@ npm run check
    - **`tab.pressKey` 的键名参数不接受 `'KeyC'`**（报 `actor_kTypeKeyDownSuppressed, msg: Unsupported key`），要传小写字符 `'c'`/`'x'`（方向键用 `'ArrowDown'`/`'ArrowRight'`，Esc 用 `'Escape'`），这样 CDP 发出的 DOM 事件 `e.code` 才是 `KeyC`/`KeyX`。
    - **`tab.evaluate` 默认在隔离世界执行**，读不到页面主世界的 `window.__parkour`（返回 undefined）；读 `window.__parkour` 必须用 `mainExec`（注入内联 `<script>` 并写 `dataset.__mainOut`，外层 IIFE 包裹）执行，且 REPL 外层禁 `const`/`let`/`var`（用直接赋值）。
    - **内置浏览器标签页可能被系统合成器判为后台/遮挡，导致原生 `requestAnimationFrame` 永远不回调**（本轮实测 `rafN: 0` 而 `setInterval` 正常），Phaser 主循环 `loop.frame` 卡在 0、所有 `scene.scene.restart()` 排进 `sm._queue` 永不消费（症状是「按 C 后 HUD 文本没更新、场景状态没切」）。**纯测试环境解法**：读取 `l = game.loop`，`cb = l.raf.callback; l.raf.stop(); l.raf.start(cb, true, 16)`（Phaser 原生支持 `forceSetTimeOut=true` 模式），立刻恢复 60fps 帧循环与 restart 队列处理。副作用是 `UI.flashDeath` 里嵌套的原生 `requestAnimationFrame` 也不触发导致 `#flash.on` 白屏闪层不消失——拍截图前手动 `document.getElementById('flash').classList.remove('on')` 即可（真实用户浏览器 RAF 正常，不存在这个问题）。此外注意别在测试中途点鼠标后用 `go-menu` 直接测焦点：鼠标停在哪个按钮上 `pointerover` 就会把焦点同步过去。
+
+---
+
+## 17. 长期规划（Roadmap）
+
+> 本节是 2026-12-27 起的新规划，覆盖地图生成器、校验器、路线可视化、物理环境与编辑器演进。状态标记：`[ ]` 未开始 / `[~]` 进行中 / `[x]` 已完成。
+
+### 17.1 目标与红线
+
+- **目标**：难度 1.0 真正要求接近角色能力上限；单图默认 240×32；地形有真实高低与多层路线；结尾不再固定“金币平路”。
+- **红线**：bot 卡关优先修地图/校验器，不为 bot 改手感；生成图必须结构可通关；校验器不得把“未验证”说成“不可通关”。
+- **新口径**：0.75 起允许主线出现 7 格冲刺坑，1.0 允许 8–9 格；必须有 ≥4 格助跑、冲刺已充能、落点 ≥2 格。10 格只作可选挑战。
+
+### 17.2 分阶段计划
+
+| 阶段 | 状态 | 内容 | 验收 |
+| --- | --- | --- | --- |
+| P0 校验可信化 | `[~]` | `tiles.ts` 契约；`validate` 三态（error/warning）；能力包络 `capabilities.ts`；bot 空中冲刺宏动作；误报/漏报夹具 | 夹具 0 误判；官方 01–08 全绿 |
+| P1 物理环境 + 路线可视化 | `[~]` | `physics-env.ts`（全局重力/风/空气阻力/时间倍率）；`route-graph.ts`（Ledge + Fan + 前后向 BFS）；编辑器路线叠加层 | 路线夹具全过；改风/重力路线集变化；240×32 分块计算不卡 |
+| P2 地形与难度 | `[ ]` | 240×32；多层平台图；六类地形原型；需求评分门禁；终局编排；金币弧线 | 1.0 垂直跨度 ≥10 行、≥2 个冲刺坑、无 12 格纯平段；五档难度单调 |
+| P3 移动平台与高级地形 | `[ ]` | `M/m` 进 `GridPhysics`；计时可达图（相位桶）；竖井/蹬墙塔；低天花板走廊；风区 | 移动平台主线可证明；路线图能标时机边 |
+| P4 工具链与研究 | `[ ]` | Web Worker 计算；自动修复；Ghost 代表路线；CI 指标；文档维护检查 | 生成+校验流水线稳定，文档与代码同步 |
+
+### 17.2.1 2026-12-27 已落地
+
+- `src/core/tiles.ts`：统一 `#`/`=`/`B`/`M`/`m`/`^`/`~`/`S`/`E` 的落脚、危险 hitbox、出口触发框、脚底参考点死亡区。
+- `src/core/validate.ts`：三态（errors / warnings / ok），修复“尖刺/弹跳板放在单向平台误报”“S/E 嵌墙漏报”“E 悬空过高漏报”。
+- `src/core/physics-env.ts`：全局 `gravityX/gravityY/windX/windY/airDrag/timeScale`，`GridPhysics` / `Platformer` / `LevelWorld` / `simulate` / `generator` / 编辑器贯通；默认值保持旧手感。
+- `src/core/capabilities.ts`：真实物理 Fan 轨迹库（走落、短跳/满跳、跳跃+空中冲刺、弹跳），按 `envHash` 缓存。
+- `src/core/route-graph.ts`：Ledge 图 + Fan 边 + 前后向 BFS，输出 `reachable / canExit / viable` 逐格掩码与统计。
+- 编辑器：路线叠加层（绿色路线 / 蓝色可达 / 红色死亡区）、统计面板、物理环境面板；保存/试玩带上 `physics`。
+- `scripts/check-routes.mjs` + `npm run check:routes`：平地、坑宽 6/7/9/11、上台阶 3/4、低重力、悬空终点、单向平台尖刺、240×32 平地夹具。
+
+**当前已知限制**：
+
+- 加速带 `>`/`<` 尚未进入路线图；官方 06 会被路线图标为“未找到路线”，但 bot 仿真仍能零死亡通关——面板文案已改为“算法未覆盖，不代表绝对不可达”。
+- 移动平台 `M/m` 仍按静态中心处理，只给边打 `needsTiming` 标记；叠加层暂未画虚线，P3 接计时图。
+- 路线图是同步计算，240×32 复杂图可能占用主线程；P4 再搬 Web Worker。
+- 本轮无浏览器实机验证（环境里 Vite/Rollup 是 Windows 构建，起不来），只做了无头回归 + tsc。
+
+### 17.3 路线集技术方案（P1 核心）
+
+- **节点**：连续可站立平台段 `Ledge`（脚下是 `#`/`=`/`B`/`M`/`m` 顶面，头顶 ≥2 格空间）。
+- **边**：用真实 `Platformer` 在空世界采样出的轨迹库 `Fan`（run/standstill × 跳跃按住时长 × 空中冲刺延迟 × 走落/地面冲刺/弹跳/蹬墙）。
+- **判定**：fan 平移到起跳点后逐样本做身体 AABB 遮挡、危险 hitbox 扫掠、下降段落地检测；边界情况用 ≤120 帧微观仿真复核。
+- **可达性**：从 `S` 前向 BFS、从 `E` 反向 BFS，`viable = forward ∩ backward`；按格展开成 `Uint8Array` 供编辑器 O(1) 取色。
+- **危险区**：尖刺只取下方 8px、岩浆只取下方 12px；以脚底中心为参考点时，死亡区 = hitbox 向下扩 18px、左右各扩 5px。
+- **移动平台**：P1 按中心静态 + `needsTiming` 标记；P3 扩成 `(ledge, phaseBucket)` 的计时图并画虚线。
+- **正确性口径**：Sound（不画假绿）但不 Complete（可能少画）；找不到时显示“未找到路线（算法未覆盖）”，不写“绝对不可达”。
+
+### 17.4 物理环境变量（全局）
+
+- `PhysicsEnv`：`gravityX/gravityY`（px/s²）、`windX/windY`（px/s²）、`airDrag`、`timeScale`。
+- 贯通：`GridPhysics`（重力/阻力）→ `Platformer`（风、控制器）→ `LevelWorld` / `simulate` / `route-graph` / `generator`。
+- 地图格式：`LevelData.physics?: Partial<PhysicsEnv>`，缺省回填默认值；老地图零改动。
+- 编辑器：物理环境面板 + 预设（默认/低重力/强风/逆风）；修改后自动重算路线集。
+- 注意：`physics-engine` 的 `setGravityPx` 只接受标量，水平重力需写 `engine.gravity.x` 或在控制器补偿；P1 先做探针验证标定。
+
+### 17.5 待研究问题
+
+1. 连续物理可达性的**保守近似**：如何在不漏掉可玩路线的前提下，避免把像素级擦边判成可达。
+2. **时变平台图**的相位搜索：移动平台周期、登车窗口、等待代价如何压缩到可交互的图规模。
+3. **风场下的能力包络**：全局风与低重力组合后，跳跃/冲刺包络如何快速重采样而不重新标定全部常量。
+4. **客观难度与主观体感**的映射：需求评分如何校准到玩家实际“觉得难”的档位。
+5. **生成器可复现性与种子质量**：同种子跨版本稳定，以及“好种子”的筛选成本。
+6. **编辑器体验**：路线叠加层的性能、颜色可读性、与绘制操作的互不干扰。
+
+### 17.6 文档维护
+
+- 旧文件 `交接文档-合并.md` 已重命名为 `dev_guide.md`；全库引用已同步。
+- 之后每次改生成器/校验器/物理/路线算法，必须同步更新 §5、§6、§17 对应条目与状态。
+- 新增正式关卡或调整红线时，同步更新 `parkour-map-maker.SKILL/SKILL.md` 与 `references/design-guide.md`。
 
 ---
 

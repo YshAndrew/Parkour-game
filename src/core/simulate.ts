@@ -18,6 +18,8 @@
 import { PLAYER, TILE } from './config.ts';
 import { GridPhysics } from './grid-physics.ts';
 import { Platformer } from './physics-player.ts';
+import { DEFAULT_ENV } from './physics-env.ts';
+import type { PhysicsEnv } from './physics-env.ts';
 import type { FrameInput, Rect } from './physics-player.ts';
 
 export interface SimulateResult {
@@ -43,7 +45,7 @@ interface World {
   physics: GridPhysics;
 }
 
-function buildWorld(rows: string[]): World {
+function buildWorld(rows: string[], env: PhysicsEnv = DEFAULT_ENV): World {
   const H = rows.length;
   const W = Math.max(0, ...rows.map((r) => r.length));
   const at = (x: number, y: number): string =>
@@ -71,6 +73,7 @@ function buildWorld(rows: string[]): World {
     H,
     (x, y) => at(x, y) === '#',
     (x, y) => at(x, y) === '=',
+    env,
   );
 
   return {
@@ -199,8 +202,8 @@ for (const hold of [0, 0.08, 0.16, 0.26, 0.5]) {
   if (hold > 0) PLANS.push({ hold, dash: true });
 }
 
-function runBot(world: World, spawn: { x: number; y: number }) {
-  const p = new Platformer(world.physics, spawn.x, spawn.y);
+function runBot(world: World, spawn: { x: number; y: number }, env: PhysicsEnv = DEFAULT_ENV) {
+  const p = new Platformer(world.physics, spawn.x, spawn.y, env);
   p.respawn(spawn.x, spawn.y);
 
   let maxX = p.body.x;
@@ -335,11 +338,11 @@ function runBot(world: World, spawn: { x: number; y: number }) {
 }
 
 /** 对逐行字符串网格做可通关性仿真（含出生点嵌入检查） */
-export function simulateGrid(rows: string[]): SimulateResult {
+export function simulateGrid(rows: string[], env: PhysicsEnv = DEFAULT_ENV): SimulateResult {
   if (rows.length === 0 || rows.every((r) => r.length === 0)) {
     return { reached: false, deaths: 0, maxX: 0, trace: [], reason: '空地图', spawnEmbedded: false };
   }
-  const world = buildWorld(rows);
+  const world = buildWorld(rows, env);
 
   let sx = 1;
   let sy = 1;
@@ -364,6 +367,6 @@ export function simulateGrid(rows: string[]): SimulateResult {
     return { reached: false, deaths: 0, maxX: 0, trace: [], reason: '出生点嵌在方块里', spawnEmbedded: true };
   }
 
-  const r = runBot(world, spawn);
+  const r = runBot(world, spawn, env);
   return { ...r, spawnEmbedded: false };
 }

@@ -11,7 +11,8 @@
     "check:gen": "node scripts/stress-gen.mjs",
     "gen:map": "node scripts/gen-map.mjs",
     "check:physics": "node scripts/check-physics.mjs",
-    "check": "npm run check:maps && npm run check:physics && npm run check:gen && npm run build"
+    "check:routes": "node scripts/check-routes.mjs",
+    "check": "npm run check:maps && npm run check:physics && npm run check:routes && npm run check:gen && npm run build"
   },
   "dependencies": {
     "matter-js": "^0.20.0",
