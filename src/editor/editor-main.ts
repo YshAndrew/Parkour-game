@@ -8,10 +8,14 @@ import { LevelRegistry } from '../levels/registry';
 import { validateGrid } from '../core/validate.ts';
 import { simulateGrid } from '../core/simulate.ts';
 import { generateMap } from '../core/generator.ts';
+import { buildRouteGraph } from '../core/route-graph.ts';
+import type { RouteResult } from '../core/route-graph.ts';
 import { EditorScene } from './editor-scene.ts';
 import { Audio } from '../core/audio.ts';
 import { PlayScene } from './play-scene.ts';
-import { editorState, newLevel, setMeta, setRows, subscribe, width, height } from './state.ts';
+import { editorState, newLevel, setMeta, setPhysics, setRows, subscribe, width, height } from './state.ts';
+import { DEFAULT_ENV } from '../core/physics-env.ts';
+import type { PhysicsEnv } from '../core/physics-env.ts';
 import { kindsToRows } from './tile-painter.ts';
 import { openSaveDialog, isDev } from './save.ts';
 
@@ -123,21 +127,65 @@ function updateSize() {
   $('size-info').textContent = `${height()} 行 × ${width()} 列（${width() * 16}×${height() * 16}px）`;
 }
 
+// ---------- 物理环境面板 ----------
+
+const PHYS_FIELDS: Array<[string, keyof PhysicsEnv]> = [
+  ['phys-gravity-y', 'gravityY'],
+  ['phys-gravity-x', 'gravityX'],
+  ['phys-wind-x', 'windX'],
+  ['phys-wind-y', 'windY'],
+  ['phys-air-drag', 'airDrag'],
+  ['phys-time-scale', 'timeScale'],
+];
+
+function syncPhysicsPanel() {
+  for (const [id, key] of PHYS_FIELDS) {
+    const el = $(id) as HTMLInputElement;
+    if (document.activeElement !== el) el.value = String(editorState.physics[key]);
+  }
+}
+
+function bindPhysicsPanel() {
+  for (const [id, key] of PHYS_FIELDS) {
+    const el = $(id) as HTMLInputElement;
+    el.addEventListener('change', () => {
+      const v = Number(el.value);
+      if (Number.isFinite(v)) setPhysics({ [key]: v });
+    });
+  }
+  $('btn-physics-reset').addEventListener('click', () => {
+    setPhysics({ ...DEFAULT_ENV });
+    syncPhysicsPanel();
+  });
+  syncPhysicsPanel();
+  subscribe(syncPhysicsPanel);
+}
+
 function updateValidate() {
   const panel = $('validate-panel');
   const r = validateGrid(editorState.rows);
   if (r.ok) {
     panel.className = 'panel-box ok';
-    panel.textContent = `✓ 结构通过（S:${r.spawns} E:${r.exits}，${r.height}×${r.width}）`;
+    const base = `✓ 结构通过（S:${r.spawns} E:${r.exits}，${r.height}×${r.width}）`;
+    panel.innerHTML =
+      base +
+      (r.warnings.length
+        ? `<br/><span style="color:#e8c56a">⚠ ${r.warnings.length} 条提示：<br/>${r.warnings
+            .map((e) => `· ${e.msg}`)
+            .join('<br/>')}</span>`
+        : '');
   } else {
     panel.className = 'panel-box bad';
-    panel.innerHTML = r.issues.map((e) => `✗ ${e.msg}`).join('<br/>');
+    panel.innerHTML = [
+      ...r.errors.map((e) => `✗ ${e.msg}`),
+      ...r.warnings.map((e) => `⚠ ${e.msg}`),
+    ].join('<br/>');
   }
 }
 
 function updateSimulate() {
   const panel = $('simulate-panel');
-  const r = simulateGrid(editorState.rows);
+  const r = simulateGrid(editorState.rows, editorState.physics);
   if (r.spawnEmbedded) {
     panel.className = 'panel-box bad';
     panel.textContent = `✗ ${r.reason ?? '出生点嵌在方块里'}`;
@@ -147,13 +195,66 @@ function updateSimulate() {
   panel.className = ok ? 'panel-box ok' : 'panel-box bad';
   panel.textContent = ok
     ? `✓ 可通关：0 死亡到达终点（推进 x=${Math.round(r.maxX)}）`
-    : `✗ 不可通关：到达=${r.reached} 死亡=${r.deaths} 推进到 x=${Math.round(r.maxX)}${r.reason ? `（${r.reason}）` : ''}`;
+    : `⚠ bot 未找到零死亡路线（到达=${r.reached} 死亡=${r.deaths} 推进到 x=${Math.round(r.maxX)}${r.reason ? `，${r.reason}` : ''}）——不代表绝对不可通关`;
 }
 
 let simTimer: number | undefined;
 function scheduleSimulate() {
   window.clearTimeout(simTimer);
   simTimer = window.setTimeout(updateSimulate, 700);
+}
+
+// ---------- 路线可视化 ----------
+
+let routeSeq = 0;
+let routeTimer: number | undefined;
+
+function editorScene(): EditorScene {
+  return game.scene.getScene('editor') as EditorScene;
+}
+
+function updateRoutePanel(r: RouteResult | null) {
+  const panel = $('route-panel');
+  if (!r) {
+    panel.className = 'panel-box';
+    panel.textContent = '尚未计算';
+    return;
+  }
+  const s = r.stats;
+  if (s.eReachable) {
+    panel.className = 'panel-box ok';
+    panel.innerHTML = `✓ 终点可达<br/>路线格 ${s.viableTiles} / 可达格 ${s.reachableTiles}<br/>平台段 ${s.ledges} · 边 ${s.edges}`;
+  } else {
+    panel.className = 'panel-box bad';
+    panel.innerHTML = `⚠ 未找到路线（算法未覆盖，不代表绝对不可达）<br/>可达格 ${s.reachableTiles} · 平台段 ${s.ledges} · 边 ${s.edges}<br/>S 种子 ${s.spawnSeeds} / E 种子 ${s.exitSeeds}`;
+  }
+}
+
+function computeRoute() {
+  const seq = ++routeSeq;
+  const panel = $('route-panel');
+  panel.className = 'panel-box';
+  panel.textContent = '计算中…';
+  window.setTimeout(() => {
+    if (seq !== routeSeq) return;
+    const r = buildRouteGraph(editorState.rows, editorState.physics);
+    editorScene().setRoute(r);
+    updateRoutePanel(r);
+  }, 0);
+}
+
+function scheduleRoute() {
+  window.clearTimeout(routeTimer);
+  routeTimer = window.setTimeout(computeRoute, 450);
+}
+
+function bindRoutePanel() {
+  const show = $('route-show') as HTMLInputElement;
+  const opacity = $('route-opacity') as HTMLInputElement;
+  show.addEventListener('change', () => editorScene().setRouteVisible(show.checked));
+  opacity.addEventListener('input', () => editorScene().setRouteOpacity(Number(opacity.value) / 100));
+  $('btn-route').addEventListener('click', computeRoute);
+  editorScene().setRouteOpacity(Number(opacity.value) / 100);
 }
 
 // ---------- 自动生成 ----------
@@ -182,12 +283,13 @@ function bindGenPanel() {
     const res = generateMap({ difficulty: d, width: w, seed: s });
     if (!res) {
       result.className = 'panel-box bad';
-      result.textContent = '✗ 生成失败：连续 6 次结构/理论校验未过，请调整参数重试';
+      result.textContent = '✗ 生成失败：连续 12 次结构/理论/难度门禁未过，请调整参数重试';
       toast('生成失败，调整难度/宽度重试', 'error');
       return;
     }
     setRows(res.rows);
     setMeta({ id: res.id, name: res.name, hint: res.hint, theme: t });
+    setPhysics({ ...DEFAULT_ENV });
 
     const sim = res.simulate
       ? res.botOk
@@ -195,7 +297,7 @@ function bindGenPanel() {
         : `仿真：bot ${res.simulate.deaths} 死（推进 x=${Math.round(res.simulate.maxX)}，bot 局限，理论可通关）`
       : '仿真：未运行';
     result.className = 'panel-box ok';
-    result.textContent = `✓ ${res.height}×${res.width} 种子=${res.seed}  ${sim}`;
+    result.textContent = `✓ ${res.height}×${res.width} 种子=${res.seed}  高差=${res.verticalSpan} 冲刺坑=${res.dashGaps} 路线=${res.routeOk ? '可达' : '未覆盖'}  ${sim}`;
     toast(`已生成「${res.name}」（种子 ${res.seed}），可继续编辑 / 试玩 / 保存`, 'success');
   });
 }
@@ -215,6 +317,7 @@ function bindLoadExisting() {
     const lv = LevelRegistry.get(i);
     setRows(kindsToRows(lv.grid));
     setMeta({ id: lv.id, name: lv.name, hint: lv.hint ?? '', theme: lv.theme ?? '' });
+    setPhysics({ ...(lv.physics ?? DEFAULT_ENV) });
     sel.value = '';
     toast(`已载入「${lv.name}」`, 'success');
   });
@@ -240,7 +343,11 @@ function goPlay() {
   Audio.init();
   Audio.unlock(true);
   game.scene.stop('editor');
-  game.scene.start('play', { rows: [...editorState.rows], theme: editorState.meta.theme || 'forest' });
+  game.scene.start('play', {
+    rows: [...editorState.rows],
+    theme: editorState.meta.theme || 'forest',
+    physics: editorState.physics,
+  });
   toast('试玩中：←→/↑↓ 或 AD/WS 移动，C 跳，X 冲刺，Esc 返回编辑', '');
 }
 
@@ -261,15 +368,19 @@ game.events.once(Phaser.Core.Events.READY, () => {
   bindMeta();
   bindLoadExisting();
   bindGenPanel();
+  bindPhysicsPanel();
+  bindRoutePanel();
   updateSize();
   updateValidate();
   updateSimulate();
+  scheduleRoute();
   updateStatus();
 
   subscribe(() => {
     updateSize();
     updateValidate();
     scheduleSimulate();
+    scheduleRoute();
     updateStatus();
   });
 

@@ -67,7 +67,7 @@ export default level;
 // ---------------- 参数解析 ----------------
 
 function parseArgs(argv) {
-  const args = { difficulty: 0.5, length: 80, count: 1, simulate: true };
+  const args = { difficulty: 0.5, length: 240, count: 1, simulate: true };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => argv[++i];
@@ -128,7 +128,7 @@ function main() {
 
 选项:
   -d, --difficulty <0.05~1.0>  难度系数（默认 0.5）：控制冗余量
-  -l, --length <列数>          地图宽度（默认 80，最小 48）
+  -l, --length <列数>          地图宽度（默认 240，最小 48）
   -n, --name <名称>            关卡名（默认"自动生成·难度X"）
   -t, --theme <主题>           forest | cave | sky（默认 forest）
       --seed <整数>            随机种子，同种子可复现
@@ -138,10 +138,11 @@ function main() {
       --no-simulate            关闭信息性仿真报告（通过标准不变：结构+理论可达）
   -h, --help                   显示帮助
 
-难度系数与冗余（难度高 = 冗余低）:
-  0.1~0.3  坑 1~3 格、尖刺窄(1格)而稀疏、助跑 7 格、单向/移动平台多、检查点密 —— 教学
-  0.4~0.6  坑 3~5 格、尖刺 2 格、助跑 5 格，机关渐少 —— 标准
-  0.7~1.0  坑 5~6 格、尖刺 3~4 格而密、助跑 3 格、辅助少 —— 极限跑跳
+难度模型（P2）:
+  0.1~0.3  坑 1~3 格、台阶少、无冲刺坑 —— 教学
+  0.4~0.6  坑 3~5 格、峡谷/塔/高差出现 —— 标准
+  0.7~0.8  首个 7 格冲刺坑、浮岛窄落点 —— 进阶
+  0.9~1.0  8~9 格冲刺坑、垂直跨度 ≥10 行、终局连招 + 6 格安全区 —— 极限
 
 通过标准: 结构校验（S/E/落脚/坐实心）+ 理论可达性（坑宽≤6、尖刺宽≤4且前后
 平地≥runway、弹跳板落点安全）。仿真（simulate）仅作信息性报告——bot 对平地
@@ -168,7 +169,7 @@ function main() {
 
     if (!result) {
       failed++;
-      console.error(`✗ 生成失败 ${args.out || 'auto'}: 连续 6 次结构/理论校验未过，请调整参数重试。`);
+      console.error(`✗ 生成失败 ${args.out || 'auto'}: 连续 12 次结构/理论/难度门禁未过，请调整参数重试。`);
       continue;
     }
 

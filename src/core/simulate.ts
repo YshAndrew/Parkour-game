@@ -18,6 +18,8 @@
 import { PLAYER, TILE } from './config.ts';
 import { GridPhysics } from './grid-physics.ts';
 import { Platformer } from './physics-player.ts';
+import { DEFAULT_ENV } from './physics-env.ts';
+import type { PhysicsEnv } from './physics-env.ts';
 import type { FrameInput, Rect } from './physics-player.ts';
 
 export interface SimulateResult {
@@ -43,7 +45,7 @@ interface World {
   physics: GridPhysics;
 }
 
-function buildWorld(rows: string[]): World {
+function buildWorld(rows: string[], env: PhysicsEnv = DEFAULT_ENV): World {
   const H = rows.length;
   const W = Math.max(0, ...rows.map((r) => r.length));
   const at = (x: number, y: number): string =>
@@ -71,6 +73,7 @@ function buildWorld(rows: string[]): World {
     H,
     (x, y) => at(x, y) === '#',
     (x, y) => at(x, y) === '=',
+    env,
   );
 
   return {
@@ -139,7 +142,7 @@ function drive(p: Platformer, world: World, plan: Plan, f: number): FrameInput {
     up: false,
     jumpHeld: (f * DT_MS) / 1000 < plan.hold,
     jumpPressed: plan.hold > 0 && f === 0,
-    dashPressed: rescue || (!!plan.dash && f === 0),
+    dashPressed: rescue || (!!plan.dash && f === plan.dashDelay),
     down: false,
   };
 }
@@ -147,6 +150,8 @@ function drive(p: Platformer, world: World, plan: Plan, f: number): FrameInput {
 interface Plan {
   hold: number;
   dash: boolean;
+  /** 空中冲刺延迟帧（dash=false 时忽略） */
+  dashDelay: number;
 }
 
 /**
@@ -192,15 +197,19 @@ function lookahead(start: Platformer, world: World, plan: Plan, frames = 110) {
   return out;
 }
 
-// 候选策略：按住跳跃键的时长 × 是否冲刺（hold=0 表示直接走下去）
+// 候选策略：按住跳跃键的时长 × 是否冲刺 × 冲刺延迟帧（hold=0 表示直接走下去）
 const PLANS: Plan[] = [];
 for (const hold of [0, 0.08, 0.16, 0.26, 0.5]) {
-  PLANS.push({ hold, dash: false });
-  if (hold > 0) PLANS.push({ hold, dash: true });
+  PLANS.push({ hold, dash: false, dashDelay: 0 });
+  if (hold > 0) {
+    for (const dashDelay of [0, 6, 12, 18, 24]) {
+      PLANS.push({ hold, dash: true, dashDelay });
+    }
+  }
 }
 
-function runBot(world: World, spawn: { x: number; y: number }) {
-  const p = new Platformer(world.physics, spawn.x, spawn.y);
+function runBot(world: World, spawn: { x: number; y: number }, env: PhysicsEnv = DEFAULT_ENV) {
+  const p = new Platformer(world.physics, spawn.x, spawn.y, env);
   p.respawn(spawn.x, spawn.y);
 
   let maxX = p.body.x;
@@ -335,11 +344,11 @@ function runBot(world: World, spawn: { x: number; y: number }) {
 }
 
 /** 对逐行字符串网格做可通关性仿真（含出生点嵌入检查） */
-export function simulateGrid(rows: string[]): SimulateResult {
+export function simulateGrid(rows: string[], env: PhysicsEnv = DEFAULT_ENV): SimulateResult {
   if (rows.length === 0 || rows.every((r) => r.length === 0)) {
     return { reached: false, deaths: 0, maxX: 0, trace: [], reason: '空地图', spawnEmbedded: false };
   }
-  const world = buildWorld(rows);
+  const world = buildWorld(rows, env);
 
   let sx = 1;
   let sy = 1;
@@ -364,6 +373,6 @@ export function simulateGrid(rows: string[]): SimulateResult {
     return { reached: false, deaths: 0, maxX: 0, trace: [], reason: '出生点嵌在方块里', spawnEmbedded: true };
   }
 
-  const r = runBot(world, spawn);
+  const r = runBot(world, spawn, env);
   return { ...r, spawnEmbedded: false };
 }

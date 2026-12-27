@@ -4,11 +4,17 @@
 
 import Phaser from 'phaser';
 import { TILE } from '../core/config.ts';
+import { deathRegionForFeet, isHazard } from '../core/tiles.ts';
+import type { RouteResult } from '../core/route-graph.ts';
 import { getCell, setCell, snapshotForUndo, undo, width, height, subscribe } from './state.ts';
 import { tileColor } from './tile-painter.ts';
 
 export class EditorScene extends Phaser.Scene {
   private gfx!: Phaser.GameObjects.Graphics;
+  private routeGfx!: Phaser.GameObjects.Graphics;
+  private route: RouteResult | null = null;
+  private routeVisible = true;
+  private routeOpacity = 0.35;
   private chars = new Map<string, Phaser.GameObjects.Text>();
   private cursor!: Phaser.GameObjects.Rectangle;
   private cam!: Phaser.Cameras.Scene2D.Camera;
@@ -32,6 +38,21 @@ export class EditorScene extends Phaser.Scene {
     this.events.emit('editor:tool', ch);
   }
 
+  setRoute(route: RouteResult | null) {
+    this.route = route;
+    this.dirty = true;
+  }
+
+  setRouteVisible(v: boolean) {
+    this.routeVisible = v;
+    this.dirty = true;
+  }
+
+  setRouteOpacity(v: number) {
+    this.routeOpacity = Math.max(0, Math.min(1, v));
+    this.dirty = true;
+  }
+
   create() {
     this.cam = this.cameras.main;
     this.cam.setBackgroundColor('#15252e');
@@ -39,6 +60,7 @@ export class EditorScene extends Phaser.Scene {
     this.updateBounds();
 
     this.gfx = this.add.graphics();
+    this.routeGfx = this.add.graphics().setDepth(4);
     this.cursor = this.add
       .rectangle(0, 0, TILE, TILE, 0xffffff, 0.16)
       .setStrokeStyle(1, 0xffffff, 0.9)
@@ -59,10 +81,10 @@ export class EditorScene extends Phaser.Scene {
         undo();
       }
       const step = 32;
-      if (e.code === 'ArrowLeft') this.cam.scrollX = Math.max(0, this.cam.scrollX - step);
-      if (e.code === 'ArrowRight') this.cam.scrollX += step;
-      if (e.code === 'ArrowUp') this.cam.scrollY = Math.max(0, this.cam.scrollY - step);
-      if (e.code === 'ArrowDown') this.cam.scrollY += step;
+      if (e.code === 'ArrowLeft') { this.cam.scrollX = Math.max(0, this.cam.scrollX - step); this.dirty = true; }
+      if (e.code === 'ArrowRight') { this.cam.scrollX += step; this.dirty = true; }
+      if (e.code === 'ArrowUp') { this.cam.scrollY = Math.max(0, this.cam.scrollY - step); this.dirty = true; }
+      if (e.code === 'ArrowDown') { this.cam.scrollY += step; this.dirty = true; }
     });
 
     this.unsub = subscribe(() => {
@@ -122,6 +144,7 @@ export class EditorScene extends Phaser.Scene {
       this.panStart = { x: p.x, y: p.y };
       this.cam.scrollX = Math.max(0, this.cam.scrollX - dx / this.cam.zoom);
       this.cam.scrollY = Math.max(0, this.cam.scrollY - dy / this.cam.zoom);
+      this.dirty = true;
       return;
     }
     if (this.strokeActive) this.paintLine(this.tool);
@@ -211,6 +234,54 @@ export class EditorScene extends Phaser.Scene {
     }
   }
 
+  /** 路线叠加层：绿色=在 S→E 路线上；蓝色=可达但到不了终点；红色=危险死亡区 */
+  private drawRoute() {
+    const g = this.routeGfx;
+    g.clear();
+    const r = this.route;
+    if (!r || !this.routeVisible) return;
+
+    const view = this.cam.worldView;
+    const x0 = Math.max(0, Math.floor(view.x / TILE) - 1);
+    const y0 = Math.max(0, Math.floor(view.y / TILE) - 1);
+    const x1 = Math.min(Math.min(r.width, width()) - 1, Math.ceil((view.x + view.width) / TILE) + 1);
+    const y1 = Math.min(Math.min(r.height, height()) - 1, Math.ceil((view.y + view.height) / TILE) + 1);
+    if (x1 < x0 || y1 < y0) return;
+
+    const op = this.routeOpacity;
+
+    g.fillStyle(0xff3b30, 0.12 * op);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const ch = getCell(x, y);
+        if (!isHazard(ch)) continue;
+        const d = deathRegionForFeet(x, y, ch);
+        if (d) g.fillRect(d.x, d.y, d.w, d.h);
+      }
+    }
+
+    g.fillStyle(0x4aa3ff, 0.18 * op);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const i = y * r.width + x;
+        if (r.reachable[i] && !r.viable[i]) g.fillRect(x * TILE + 2, y * TILE + 2, TILE - 4, TILE - 4);
+      }
+    }
+
+    g.fillStyle(0x3ddc84, 0.32 * op);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        if (r.viable[y * r.width + x]) g.fillRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
+      }
+    }
+    g.fillStyle(0x9bffc7, 0.65 * op);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        if (r.viable[y * r.width + x]) g.fillRect(x * TILE, y * TILE, TILE, 3);
+      }
+    }
+  }
+
   private redraw() {
     const gfx = this.gfx;
     gfx.clear();
@@ -243,6 +314,8 @@ export class EditorScene extends Phaser.Scene {
         gfx.strokeRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
       }
     }
+
+    this.drawRoute();
 
     // 字符叠加（复用 Text 对象池；新建分批进行，每帧最多 CHARS_PER_FRAME 个）
     // 目标字符集：key → ch

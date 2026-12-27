@@ -5,6 +5,8 @@
  */
 
 import { PLAYER, TILE } from './config';
+import { normalizeEnv } from './physics-env';
+import type { PhysicsEnv } from './physics-env';
 
 /**
  * 把格子坐标换算成“站在该格底面上”的角色中心点。
@@ -57,6 +59,8 @@ export interface LevelData {
   meta: LevelMeta;
   /** 每行字符串长度可不一致，解析时自动按最长行补齐 '.' */
   grid: string[];
+  /** 关卡级全局物理环境（缺省 = 默认重力/无风） */
+  physics?: Partial<PhysicsEnv>;
 }
 
 export interface ParsedLevel extends LevelMeta {
@@ -69,6 +73,8 @@ export interface ParsedLevel extends LevelMeta {
   exits: { x: number; y: number }[];
   coins: { x: number; y: number }[];
   totalCoins: number;
+  /** 归一化后的物理环境 */
+  physics: PhysicsEnv;
 }
 
 export function parseLevel(data: LevelData): ParsedLevel {
@@ -105,5 +111,6 @@ export function parseLevel(data: LevelData): ParsedLevel {
     exits,
     coins,
     totalCoins: coins.length,
+    physics: normalizeEnv(data.physics),
   };
 }

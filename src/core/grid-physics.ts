@@ -12,7 +12,9 @@
 import Matter from 'matter-js';
 import PE from '../../physics-engine/physics-engine.mjs';
 import type { PhysicsWorld, MatterBody } from '../../physics-engine/physics-engine.mjs';
-import { GRAVITY, PLAYER, TILE } from './config.ts';
+import { PLAYER, TILE } from './config.ts';
+import { DEFAULT_ENV } from './physics-env.ts';
+import type { PhysicsEnv } from './physics-env.ts';
 
 // 浏览器里没有全局 Matter：把 npm 的 matter-js 绑定给 physics-engine（引擎要求使用方提供）
 PE.bindMatter(Matter);
@@ -41,6 +43,7 @@ export class GridPhysics {
   readonly world: PhysicsWorld;
   readonly width: number;
   readonly height: number;
+  readonly env: PhysicsEnv;
   readonly solidBodies: MatterBody[] = [];
   readonly oneWayBodies: OneWaySlot[] = [];
   readonly playerBodies: MatterBody[] = [];
@@ -50,9 +53,11 @@ export class GridPhysics {
     height: number,
     solidAt: (x: number, y: number) => boolean,
     oneWayAt: (x: number, y: number) => boolean,
+    env: PhysicsEnv = DEFAULT_ENV,
   ) {
     this.width = width;
     this.height = height;
+    this.env = env;
     // 关于 antiTunneling：physics-engine 的 CCD 把「从一个位置到另一个位置的整步位移」
     // 做扫掠 SAT，并把命中点回退到进入时刻。本游戏的 Platformer 是运动学控制器：
     // 每个固定步都会重写速度（持续按方向顶墙时，Matter 解决完接触后仍留下 slop 级
@@ -61,11 +66,13 @@ export class GridPhysics {
     // 本项目速度上限：MAX_FALL 720px/s = 12px/步、dash 420px/s = 7px/步，
     // 都小于 16px 瓦片厚度，60Hz 固定步下 Matter 原生碰撞求解足够，故关闭 CCD。
     this.world = PE.createWorld({
-      gravityPx: GRAVITY,
+      gravityPx: env.gravityY,
       fixedDt: 1000 / 60,
       maxStepsPerFrame: 8,
       antiTunneling: false, // 见上方注释：本游戏的运动学控制器会触发 CCD 误判
     });
+    // setGravityPx 只写 y；水平重力直接写 Matter gravity.x（1 ↔ 1000px/s²）
+    if (env.gravityX !== 0) this.world.engine.gravity.x = env.gravityX / 1000;
     this.buildSolids(solidAt);
     this.buildOneWays(oneWayAt);
   }

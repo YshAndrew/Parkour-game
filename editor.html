@@ -65,7 +65,7 @@
             <span id="gen-diff-val">0.50</span>
           </label>
           <label>宽度
-            <input type="number" id="gen-width" min="48" max="200" value="80" />
+            <input type="number" id="gen-width" min="48" max="400" value="240" />
           </label>
           <label>主题
             <select id="gen-theme">
@@ -90,6 +90,45 @@
             <button id="btn-simulate">跑可通关性仿真</button>
           </div>
           <div id="simulate-panel" class="panel-box">—</div>
+        </section>
+
+        <section>
+          <h3>路线可视化</h3>
+          <div class="row">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px">
+              <input type="checkbox" id="route-show" checked /> 显示可走路线
+            </label>
+          </div>
+          <div class="row">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;width:100%">
+              透明度 <input type="range" id="route-opacity" min="0" max="100" value="35" style="flex:1" />
+            </label>
+          </div>
+          <div id="route-panel" class="panel-box">尚未计算</div>
+          <div class="row">
+            <button id="btn-route">重新计算路线</button>
+          </div>
+        </section>
+
+        <section>
+          <h3>物理环境（全局）</h3>
+          <div style="display:grid;grid-template-columns:1fr 90px;gap:6px 8px;font-size:12px;align-items:center">
+            <label for="phys-gravity-y">重力 Y（px/s²）</label>
+            <input type="number" id="phys-gravity-y" step="50" />
+            <label for="phys-gravity-x">重力 X（px/s²）</label>
+            <input type="number" id="phys-gravity-x" step="50" />
+            <label for="phys-wind-x">风 X（px/s²）</label>
+            <input type="number" id="phys-wind-x" step="50" />
+            <label for="phys-wind-y">风 Y（px/s²）</label>
+            <input type="number" id="phys-wind-y" step="50" />
+            <label for="phys-air-drag">空气阻力</label>
+            <input type="number" id="phys-air-drag" step="0.05" min="0" />
+            <label for="phys-time-scale">时间倍率</label>
+            <input type="number" id="phys-time-scale" step="0.1" min="0.1" />
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button id="btn-physics-reset">恢复默认</button>
+          </div>
         </section>
 
         <section>
