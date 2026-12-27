@@ -8,8 +8,8 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230e121d'/%3E%3Crect x='2' y='5' width='12' height='3' fill='%233e3f4a'/%3E%3Crect x='4' y='2' width='8' height='2' fill='%23ffd866'/%3E%3C/svg%3E"
     />
-    <script type="module" crossorigin src="./assets/editor-K9qSHbpk.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/LevelWorld-Dfz35sy6.js">
+    <script type="module" crossorigin src="./assets/editor-DYzWRizn.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/LevelWorld-BFV40NFk.js">
     <link rel="stylesheet" crossorigin href="./assets/editor-CS2-gbjj.css">
   </head>
   <body>
@@ -67,7 +67,7 @@
             <span id="gen-diff-val">0.50</span>
           </label>
           <label>宽度
-            <input type="number" id="gen-width" min="48" max="200" value="80" />
+            <input type="number" id="gen-width" min="48" max="400" value="240" />
           </label>
           <label>主题
             <select id="gen-theme">
@@ -92,6 +92,30 @@
             <button id="btn-simulate">跑可通关性仿真</button>
           </div>
           <div id="simulate-panel" class="panel-box">—</div>
+        </section>
+
+        <section>
+          <h3>路线可视化</h3>
+          <label style="display:flex;gap:6px;align-items:center">
+            <input type="checkbox" id="route-show" checked /> 显示可达路线
+          </label>
+          <div id="route-panel" class="panel-box">—</div>
+          <div class="hint">
+            绿＝能站住且能通向 E<br />
+            蓝＝能到达但回不到 E<br />
+            红＝危险命中区（按角色体积）
+          </div>
+        </section>
+
+        <section>
+          <h3>物理环境（全局）</h3>
+          <label>重力 X（px/s²）<input type="number" id="env-gx" step="100" value="0" /></label>
+          <label>重力 Y（px/s²）<input type="number" id="env-gy" step="100" value="1600" /></label>
+          <label>风 X（px/s²）<input type="number" id="env-wx" step="50" value="0" /></label>
+          <label>风 Y（px/s²）<input type="number" id="env-wy" step="50" value="0" /></label>
+          <label>空气阻力（1/s）<input type="number" id="env-drag" step="0.1" min="0" max="8" value="0" /></label>
+          <label>时间倍率<input type="number" id="env-ts" step="0.25" min="0.25" max="2" value="1" /></label>
+          <div class="row"><button id="btn-env-reset">恢复默认</button></div>
         </section>
 
         <section>
