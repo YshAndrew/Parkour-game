@@ -1,0 +1,515 @@
+{
+ "schema": "codeart2d.pixelspec.v1",
+ "name": "story-props",
+ "canvas": [
+  32,
+  32
+ ],
+ "anchor_px": [
+  16,
+  31
+ ],
+ "palette": {
+  "k": "#16212a",
+  "K": "#2a3942",
+  "s": "#5c6b6d",
+  "S": "#87968f",
+  "m": "#6c9c63",
+  "M": "#9fd089",
+  "c": "#355e63",
+  "C": "#4e8d87",
+  "o": "#b88335",
+  "O": "#f0be62",
+  "y": "#ffe6a3",
+  "w": "#eef2f5",
+  "W": "#c9d4d8",
+  "i": "#5d639c",
+  "I": "#3f4475",
+  "r": "#e8874f",
+  "R": "#f5b942",
+  "e": "#8fe6cc",
+  "E": "#3f8f88",
+  "b": "#6e4a33",
+  "d": "#b8453e",
+  "D": "#ff8c42",
+  "u": "#9ec7d6",
+  "U": "#5e8ea6",
+  "f": "#6b7f96",
+  "F": "#46586b"
+ },
+ "outline": {
+  "mode": "solid",
+  "color": "k"
+ },
+ "poses": {
+  "everlamp": [
+   "............................",
+   "........KKKKKKKKKKK.........",
+   "........KKKKKKKKKKK.........",
+   ".......oKKKKKKKKKKKo........",
+   ".......ooooooooooooo........",
+   ".......ooOOyyyyyOOoo........",
+   ".......ooOOyyyyyOOoo........",
+   ".......ooOOyyyyyOOoo........",
+   ".......ooOOyyyyyOOoo........",
+   ".......ooOOyyyyyOOoo........",
+   ".......ooOOOOOOOOOoo........",
+   ".......ooooooooooooo........",
+   ".......ooooooooooooo........",
+   "..OOOOO..oooooKK............",
+   "..kkOOOoooooooKK............",
+   "..kkOOOoooooosKK............",
+   "..kkOOOooooKssKK............",
+   "..OOOOOoo..KssKK............",
+   "....ooo....KssKK............",
+   "...........KssKK............",
+   "...........KssKK............",
+   "...........KssKK............",
+   "...........KssKK............",
+   "...........KssKK............",
+   "......KKssssssssssssKK......",
+   "......KKKKKKKKKKKKKKKK......",
+   "......KKKKKKKKKKKKKKKK......",
+   "......KKKKKKKKKKKKKKKK......"
+  ],
+  "relic-niche": [
+   "............................",
+   "............................",
+   ".......MMMMMMMMMMMMMM.......",
+   "....mmmMMMMMMMMMMMMMMmmm....",
+   "....mmmmmmmmmmmmmmmmmmmm....",
+   "...smmmmmmmmmmmmmmmmmmmms...",
+   "...smmmmmmmmmmmmmmmmmmmms...",
+   "...ssssssssssssssssssssss...",
+   "...ssssssssssssssssssssss...",
+   "...ssssKKKKKKKKKKKKKKssss...",
+   "...ssssKKKKKKKKKKKKWWsssss..",
+   "...ssssKKKKKKKKKKKWWWssss...",
+   "...ssssKKKKKKKKKKWWWKssss...",
+   "...ssssKKKKKKKKKWWWKKssss...",
+   "...ssssKKKKKKKKbWWKKKssss...",
+   "...ssssKKKKKKKKbbKKKKssss...",
+   "...ssssKKKKKKKbbbKKKKssss...",
+   "...ssssKKKKKKbbbKKKKKssss...",
+   "...ssssKKKKKbbbKKKKKKssss...",
+   "...ssssKKKKObbKKKKKKKssss...",
+   "...ssssKKKKbbbKKKKKKKssss...",
+   "...ssssKKKKbbKKKKKKKKssss...",
+   "...ssssKKKKKKKKKKKKKKssss...",
+   "...ssssSSSSSSSSSSSSSSssss...",
+   "...ssssSSSSSSSSSSSSSSssss...",
+   "...ssssSSSSSSSSSSSSSSssss...",
+   "...ssssSSSSSSSSSSSSSSssss...",
+   "...ssssssssssssssssssssss..."
+  ],
+  "tool-locker": [
+   "............................",
+   "............................",
+   ".....KKKKKKKKKKKKKKKKKK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KssKKKKKKKKKKKKssK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KssKKKKKKKKKKKKssK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KssKKKKKKKKKKKKssK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KssssssssOOOOOsssK.....",
+   ".....KsKKKKKKKOOOOOsssK.....",
+   ".....KsKKKKKKKOOOOOsssK.....",
+   ".....KsKKKOOOOOOOOKsssK.....",
+   ".....KsKKKOOOOOOOOKsssK.....",
+   ".....KsKKKKKKKKKKKKsssK.....",
+   ".....KsKKKKKKKKKKKKsssK.....",
+   ".....KsKKKKKKKKKKKKsssK.....",
+   ".....KsKKKKKKKKKKKKsssK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KssssssssssssssssK.....",
+   ".....KKKkkkkKKKKkkkkKKK....."
+  ],
+  "map-cabinet": [
+   "............................",
+   ".....................ccc....",
+   ".....................ccc....",
+   ".....................ccc....",
+   ".....ooooooooooooooooccc....",
+   ".....oOOOOOOOOOOOOOOOccc....",
+   ".....oOOOOOOOOOOOOOOOccc....",
+   ".....oOOKKKKKKKKKKKKOccc....",
+   ".....oOOKKKKKKKKKKKKccccc...",
+   ".....oOOKKKKKKKKKKKKcCCCc...",
+   ".....oOOKKKKKKKKKKKKcCCCc...",
+   ".....oOOKKyyyyyyyyKKcCCCc...",
+   ".....oOOKKwwwwwwwwKKcCCCc...",
+   ".....oOOKKwccccccwKKcCCCc...",
+   ".....oOOKKwwwwwwwwKKcCCCc...",
+   ".....oOOKKwwwwwwwwKKcCCCc...",
+   ".....oOOKKKKKKKKKKKKcCCCc...",
+   ".....oOOKKKKKKKKKKKKcCCCc...",
+   ".....oOOKKKKKKKKKKKKcCCCc...",
+   ".....oOOOOOOOOOOOOOOcCCCc...",
+   ".....oOOOOOOOOOOOOOOcCCCc...",
+   ".....oOOOOOOOOOOOOOOcCCCc...",
+   ".....oOOOOOOOOOOOOOOcCCCc...",
+   "....KKKKKKKKKKKKKKKKKKKK....",
+   "....KKKKKKKKKKKKKKKKKKKK....",
+   "....KKKKKKKKKKKKKKKKKKKK....",
+   "....KKKKKKKKKKKKKKKKKKKK....",
+   "............................"
+  ],
+  "purge-plate": [
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............oooo............",
+   "............oooo............",
+   ".........oooooooooo.........",
+   ".........oooooooooo.........",
+   ".........oooooooooo.........",
+   "....OOOOOOOOOOOOOOOOOOOO....",
+   "...oOOyyyOOOOOOOOOyyyOOOo...",
+   "..KoOOOOOOOOOOOOOOOOOOOOoK..",
+   "..KoOOOOOOOOOOOOOOOOOOOOoK..",
+   "..KooooooooooooooooooooooK..",
+   "..KooooooooooooooooooooooK..",
+   "..KKKKKKKKKKKKKKKKKKKKKKKK..",
+   "..KKKKKKKKKKKKKKKKKKKKKKKK..",
+   "..KKKKKKKKKKKKKKKKKKKKKKKK..",
+   "............................"
+  ],
+  "steam-vent": [
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "..................o.........",
+   "...............ooooooo......",
+   "............d.oooowoooo.....",
+   "..........dddddowwwwdooo....",
+   ".........dddddddwwwdwwoo....",
+   ".........ddddoddwwwdwwoo....",
+   "........dddddodddwdwwwwoo...",
+   ".........dd..oddwwwwwwoo....",
+   ".........dddddddwwwwwwoo....",
+   "....CCCCCCdddddowwwwwooo....",
+   "....CCCCCCCCd.oooowoooo.....",
+   "....oooooooo...ooooooo......",
+   "....oooooooo......o.........",
+   "....OOOOOOOOOOOOOOOO........",
+   "....OOOOOOOOOOOOOOOO........",
+   "....oooooooooooooooo........",
+   "....oooooooooooooooo........",
+   "....oooooooooooooooo........",
+   "....oooooooooooooooo........",
+   "....oooooooooooooooo........",
+   "....oooooooo................",
+   "............................",
+   "............................"
+  ],
+  "pipe-bridge": [
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "....cCcc............cCcc....",
+   "....cCcc............cCcc....",
+   ".ooocCccoooooooooooocCccooo.",
+   ".OOOcCccOOOOOOOOOOOOcCccOOO.",
+   ".OOOcCccOOOOOOOOOOOOcCccOOO.",
+   ".OOOcCccOOOOOOOOOOOOcCccOOO.",
+   ".yyycCccyyyyyyyyyyyycCccyyy.",
+   ".ooocCccoooooooooooocCccooo.",
+   ".ooocCccoooooooooooocCccooo.",
+   ".ooocCccoooooooooooocCccooo.",
+   ".ooocCccoooooooooooocCccooo.",
+   ".ooocCccoooooooooooocCccooo.",
+   ".ooocCccoooooooooooocCccooo.",
+   "....cCcc............cCcc....",
+   "....cCcc............cCcc....",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................"
+  ],
+  "gate-bell": [
+   "............................",
+   "............................",
+   "............................",
+   ".KKKooooooooooooooooooooKKK.",
+   ".KKKbbbbbbbbbbbbbbbbbbbbKKK.",
+   ".KKKbbbbbbbbbbbbbbbbbbbbKKK.",
+   ".KKK..oo.....oo.....oo..KKK.",
+   ".KKK..oO.....oO.....oO..KKK.",
+   ".KKK.OOOOO..OOOOO..OOOOOKKK.",
+   ".KKK.OOOOO..OOOOO..OOOOOKKK.",
+   ".KKKOOOOOOOOOOOOOOOOOOOOOKK.",
+   ".KKK.OOOOO..OOOOO..OOOOOKKK.",
+   ".KKK.OOOOO..OOOOO..OOOOOKKK.",
+   ".KKKOOOOOO.OOOOOO.OOOOOOKKK.",
+   ".KKKoooooo.oooooo.ooooooKKK.",
+   ".KKK..kk.....kk.....kk..KKK.",
+   ".KKK.................y..KKK.",
+   ".KKK.................y..KKK.",
+   ".KKK.................y..KKK.",
+   ".KKK.................y..KKK.",
+   ".KKK.................y..KKK.",
+   ".KKK.................y..KKK.",
+   ".KKK.................y..KKK.",
+   ".KKK.................y..KKK.",
+   ".KKK.................y..KKK.",
+   ".KKK....................KKK.",
+   ".KKK....................KKK.",
+   ".KKK....................KKK."
+  ],
+  "stone-tablet": [
+   "............................",
+   ".....MMMMMMMMMMMMMMMMMM.....",
+   "...mmMMMMMMMMMMMMMMMMMMmm...",
+   "...mmmmmmmmmmmmmmmmmmmmmm...",
+   "...mmmmmmmmmmmmmmmmmmmmmm...",
+   "...mmmmmmmmmmmmmmmmmmmmmm...",
+   "....sSSSSSSkSSSSSkSSSsss....",
+   "....sSSSSkkkkkSkkkkkSsss....",
+   "....sSSSSkSSSkSkSSSkSsss....",
+   "....sSSSkkSSSkkkSSSkksss....",
+   "....sSSSSkSSSkSkSSSkSsss....",
+   "....sSSSSkkkkkSkkkkkSsss....",
+   "....sSSSSSSkSSSSSkSSSsss....",
+   "....sSSSSSSSSSSSSSSSSsss....",
+   "....sSSSSSSSSSSSSSSSSsss....",
+   "....sSSSkkkkkkkkkkkkSsss....",
+   "....sSSSkkkkkkkkkkkkSsss....",
+   "....sSSSSSSSSSSSSSSSSsss....",
+   "....sSSSSSSSSSSSSSSSSsss....",
+   "....sSSSSkkkkkkkkkkSSsss....",
+   "....sSSSSkkkkkkkkkkSSsss....",
+   "....sSSSSSSSSSSSSSSSSsss....",
+   "....sSSSSSSSSSSSSSSSSsss....",
+   "....sSSSSSSSSSSSSSSSSsss....",
+   "....ssssssssssssssssssss....",
+   "....ssssssssssssssssssss....",
+   "...KKKKKKKKKKKKKKKKKKKKKK...",
+   "...KKKKKKKKKKKKKKKKKKKKKK..."
+  ],
+  "chain-shutter": [
+   "............................",
+   "............................",
+   "...KKKKKKKKKKKKKKKKKKKKKK...",
+   "...KKKKKKKKKKKKKKKKKKKKKK...",
+   "...KKKKKKKKKKKKKKKKKKKKKK...",
+   "...KoOoKKKKKKKKKKKKKKKKKK...",
+   "....ooOo..KKK..KKK..KKK.....",
+   "....oooOo.KKK..KKK..KKK.....",
+   ".....oooOoKKK..KKK..KKK.....",
+   ".....KoooOoKK..KKK..KKK.....",
+   "...ssssoooOosssssssssssss...",
+   "...sssssoooOossssssssssss...",
+   ".....KKK.oooOo.KKK..KKK.....",
+   ".....KKK..oooooooo..KKK.....",
+   ".....KKK..Kooooooo..KKK.....",
+   ".....KKK..KKookkoo..KKK.....",
+   ".....KKK..KKookkoo..KKK.....",
+   ".....KKK..KKoooooo..KKK.....",
+   "...sssssssssooooooossssss...",
+   "...ssssssssssssoooOosssss...",
+   ".....KKK..KKK..KoooOoKK.....",
+   ".....KKK..KKK..KKoooOoK.....",
+   ".....KKK..KKK..KKKoooOo.....",
+   ".....KKK..KKK..KKK.oooOo....",
+   ".....KKK..KKK..KKK..oooOo...",
+   ".....sss..sss..sss..soooo...",
+   ".....sss..sss..sss..ssooo...",
+   ".....sss..sss..sss..sss....."
+  ],
+  "outer-lever": [
+   ".......................r....",
+   ".....................rrrrr..",
+   "....................rrrRrrr.",
+   "....................rrRRRrr.",
+   "...................rrRRRRRrr",
+   "....................rrRRRrr.",
+   "....................rrrRrrr.",
+   "....................Orrrrr..",
+   "....................OOoroo..",
+   "....................OOooo...",
+   "...................OOOoo....",
+   "..................OOOooo....",
+   "..................OOoooo....",
+   "..............o...OOooo.....",
+   "...........oooOooOOOoo......",
+   ".........ooOOOOOOOOooo......",
+   "........ooOOOOOOOOoooo......",
+   "........oOOO....OOooo.......",
+   ".......oOOO....OOOooOo......",
+   ".......oOO....OOOoooOo......",
+   ".......oOO....OOooooOo......",
+   "......oOOO....kOoooOOOo.....",
+   "....KKKoOOKKKKooooKOOoKK....",
+   "....KKsoOOssssoooosOOoKK....",
+   "....KKsoOOOsssssssOOOoKK....",
+   "....KKssoOOOsssssOOOosKK....",
+   "....KKKKooOOOOOOOOOooKKK....",
+   "....KKKKKooOOOOOOOooKKKK...."
+  ],
+  "main-lever-brace": [
+   "............................",
+   "........................d...",
+   "......................ddddd.",
+   "......................ddddd.",
+   ".....................ddddddd",
+   "......................ddddd.",
+   "......................ddddd.",
+   ".....................OOOdoo.",
+   "....................OOOoooo.",
+   "...................OOOoooo..",
+   "..................OOOoooo...",
+   ".......KKKKK.....OOOoooo....",
+   ".......KKKKK....OOOoooo.....",
+   ".......KKKKK...OOOoooo......",
+   ".....ssKKKKKssOOOoooo.......",
+   ".....ssssssssOOOoooo........",
+   ".....sssssssoOOoooo..CCC....",
+   ".....sssssssoooooo..CCCC....",
+   ".....sssssssooooo.CCCCCC....",
+   ".....sssssssoooo.CCCCCC.....",
+   ".....sssssssss..CCCCCC......",
+   ".....sssssssss..CCCCC.......",
+   ".....sssssssss..CCCCC.......",
+   "...KKsssssssssKKKCCCCKKKK...",
+   "...KKKKKKKKKKKKKKKKKKKKKK...",
+   "...KOOOKKKKKKKKKKKKKKOOOK...",
+   "...KOOOKKKKKKKKKKKKKKOOOK...",
+   "...KKKKKKKKKKKKKKKKKKKKKK..."
+  ]
+ },
+ "layers": [
+  {
+   "name": "art",
+   "z": 0,
+   "origin": [
+    2,
+    2
+   ],
+   "rows": "everlamp"
+  }
+ ],
+ "frames": [
+  {
+   "name": "everlamp",
+   "layers": {
+    "art": {
+     "rows": "everlamp"
+    }
+   }
+  },
+  {
+   "name": "relic-niche",
+   "layers": {
+    "art": {
+     "rows": "relic-niche"
+    }
+   }
+  },
+  {
+   "name": "tool-locker",
+   "layers": {
+    "art": {
+     "rows": "tool-locker"
+    }
+   }
+  },
+  {
+   "name": "map-cabinet",
+   "layers": {
+    "art": {
+     "rows": "map-cabinet"
+    }
+   }
+  },
+  {
+   "name": "purge-plate",
+   "layers": {
+    "art": {
+     "rows": "purge-plate"
+    }
+   }
+  },
+  {
+   "name": "steam-vent",
+   "layers": {
+    "art": {
+     "rows": "steam-vent"
+    }
+   }
+  },
+  {
+   "name": "pipe-bridge",
+   "layers": {
+    "art": {
+     "rows": "pipe-bridge"
+    }
+   }
+  },
+  {
+   "name": "gate-bell",
+   "layers": {
+    "art": {
+     "rows": "gate-bell"
+    }
+   }
+  },
+  {
+   "name": "stone-tablet",
+   "layers": {
+    "art": {
+     "rows": "stone-tablet"
+    }
+   }
+  },
+  {
+   "name": "chain-shutter",
+   "layers": {
+    "art": {
+     "rows": "chain-shutter"
+    }
+   }
+  },
+  {
+   "name": "outer-lever",
+   "layers": {
+    "art": {
+     "rows": "outer-lever"
+    }
+   }
+  },
+  {
+   "name": "main-lever-brace",
+   "layers": {
+    "art": {
+     "rows": "main-lever-brace"
+    }
+   }
+  }
+ ]
+}

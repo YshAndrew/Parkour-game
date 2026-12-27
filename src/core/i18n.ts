@@ -94,7 +94,37 @@ export const TRANSLATIONS = {
     ctrlMenuCancel: '菜单取消 / 返回',
     winHintNext: '快捷键：C 下一关 · X 返回选关',
     winHintNextInfinity: '快捷键：C 继续下一轮 · X 返回选关',
-    winHintLast: '快捷键：C 前往选关 · X 返回选关',
+    winHintLast: '快捷键：C 前往选关 · X 回主菜单',
+    btnJournal: '灯志',
+    btnShop: '灯器小铺',
+    btnTabEchoes: '关卡回声',
+    btnTabCodex: '信物与图鉴',
+    journalLocked: '尚未抵达这段驿路',
+    journalOpenHint: '通关关卡会自动开放本关全部灯柱回响供查阅。',
+    echoOpenTag: '已开放',
+    echoLockedTag: '未开放',
+    setStorySubtitles: '剧情字幕（画布外横条）',
+    winStoryLabel: '门径纪事',
+    winEchoUnlockedNote: '本关全部灯柱回响已开放，可在灯志查阅',
+    shopWallet: '钱包灯芯币',
+    shopTotalPool: '战役固定币池共 72 枚，全部商品总价 48 币。主线结局不设金币门槛。',
+    shopSkinsTitle: '残影染色（不改变面具、披风与围巾配色）',
+    shopTrinketsTitle: '纪念摆件橱窗',
+    shopBuy: '购买',
+    shopEquip: '装备',
+    shopEquipped: '装备中',
+    shopOwned: '已拥有',
+    shopPoor: '币不足',
+    skinDefaultName: '原色残影',
+    skinDefaultDesc: '暖金与苔青双色冲刺残影（默认经典配色）。',
+    starSpeed: '疾风',
+    starCoins: '拾穗',
+    starNoHit: '不折',
+    bestiaryPlayHint: '点击下方按钮切换霜偶动作预览（图鉴演示，非关卡内战斗）',
+    huskIdleBtn: '蛰伏',
+    huskLungeBtn: '扑击',
+    huskShatterBtn: '碎裂',
+    journalSLabel: '引语',
   },
   en: {
     appTitle: 'PIXEL PARKOUR',
@@ -177,7 +207,37 @@ export const TRANSLATIONS = {
     ctrlMenuCancel: 'Menu Back / Cancel',
     winHintNext: 'Shortcuts: C Next level · X Level select',
     winHintNextInfinity: 'Shortcuts: C Next round · X Level select',
-    winHintLast: 'Shortcuts: C Level select · X Level select',
+    winHintLast: 'Shortcuts: C Level select · X Main menu',
+    btnJournal: 'CHRONICLE',
+    btnShop: 'LAMP SHOP',
+    btnTabEchoes: 'STAGE ECHOES',
+    btnTabCodex: 'RELICS & CODEX',
+    journalLocked: 'Road not reached yet',
+    journalOpenHint: 'Clearing a stage unlocks both of its lantern echoes for reading here.',
+    echoOpenTag: 'UNLOCKED',
+    echoLockedTag: 'LOCKED',
+    setStorySubtitles: 'Story Subtitles (below canvas)',
+    winStoryLabel: 'JOURNEY NOTE',
+    winEchoUnlockedNote: 'All lantern echoes of this stage are unlocked in the Chronicle.',
+    shopWallet: 'WALLET COINS',
+    shopTotalPool: '72 fixed campaign coins; full shop costs 48. Endings never require coins.',
+    shopSkinsTitle: 'Trail Dyes (mask, cloak and scarf colors unchanged)',
+    shopTrinketsTitle: 'Keepsake Display Shelf',
+    shopBuy: 'BUY',
+    shopEquip: 'EQUIP',
+    shopEquipped: 'EQUIPPED',
+    shopOwned: 'OWNED',
+    shopPoor: 'NOT ENOUGH',
+    skinDefaultName: 'Original Trail',
+    skinDefaultDesc: 'Warm gold and teal dash afterimages (default classic trail).',
+    starSpeed: 'GALE',
+    starCoins: 'GLEANER',
+    starNoHit: 'UNBROKEN',
+    bestiaryPlayHint: 'Use buttons below to preview husk motion (codex demo, non-combat).',
+    huskIdleBtn: 'Dormant',
+    huskLungeBtn: 'Lunge',
+    huskShatterBtn: 'Shatter',
+    journalSLabel: 'INTRO',
   },
 } as const;
 
@@ -240,6 +300,12 @@ export function keyConflictMessage(code: string, actionLabel: string): string {
     return `"${code}" is already bound to "${actionLabel}"`;
   }
   return `「${code}」已被「${actionLabel}」占用，请换一个键`;
+}
+
+export function infinityBeaconLabel(n: number): string {
+  return Settings.data.locale === 'en'
+    ? `Beyond-fog signal: beacon #${n} lit`
+    : `雾外灯号：第 ${n} 座远桩已亮`;
 }
 
 export function formatTimeMs(ms: number): string {

@@ -18,8 +18,20 @@ import {
   infinityContinueLabel,
   infinityRunSummary,
   keyConflictMessage,
+  infinityBeaconLabel,
 } from '../core/i18n';
 import type { TranslationKey } from '../core/i18n';
+import {
+  CODEX_ENTRIES,
+  DEFAULT_SKIN_ID,
+  EPILOGUE,
+  SHOP_SKINS,
+  SHOP_TOTAL_COST,
+  SHOP_TRINKETS,
+  getStoryById,
+} from '../core/story-data';
+import type { LevelStarEvaluation } from '../core/p2-contracts';
+import { evaluateStars } from '../core/story-shop';
 
 const hud = document.getElementById('hud') as HTMLElement;
 const overlay = document.getElementById('overlay') as HTMLElement;
@@ -45,6 +57,21 @@ export function prettyKey(code: string): string {
   return code;
 }
 
+/** 把 hint 中的 {jump}/{dash}/{down} 按当前实际绑定键展开（默认键位下 C / X / ↓） */
+export function expandKeyHints(text: string): string {
+  const dash = prettyKey(KEYMAP.dash[0] ?? 'KeyX');
+  const jump = prettyKey(KEYMAP.jump[0] ?? 'KeyC');
+  const down = prettyKey(KEYMAP.down[0] ?? 'ArrowDown');
+  return text
+    .split('{dash}').join(dash)
+    .split('{jump}').join(jump)
+    .split('{down}').join(down);
+}
+
+const ART_BASE = (import.meta.env.BASE_URL || './').replace(/\/?$/, '/');
+const panelTimers: number[] = [];
+let toastTimer: number | null = null;
+
 const KEY_LABEL_KEYS: Record<Action, TranslationKey> = {
   left: 'keyLeft',
   right: 'keyRight',
@@ -67,6 +94,8 @@ type PanelState =
   | { kind: 'settings'; back: () => void }
   | { kind: 'pause'; onResume: () => void }
   | { kind: 'win'; data: WinData }
+  | { kind: 'journal'; back: () => void; tab: number }
+  | { kind: 'shop'; back: () => void }
   | null;
 
 let activePanel: PanelState = null;
@@ -152,6 +181,12 @@ export const UI = {
       case 'win':
         UI.showWin(p.data);
         break;
+      case 'journal':
+        UI.showJournal(p.back, p.tab);
+        break;
+      case 'shop':
+        UI.showShop(p.back);
+        break;
     }
   },
 
@@ -166,15 +201,31 @@ export const UI = {
 
   /** 把 HUD 覆盖层对齐到 canvas 的实际显示区域，避免落在黑边上 */
   syncHudToCanvas() {
-    const app = document.getElementById('app');
+    const stage = document.getElementById('stage') || document.getElementById('app');
     const canvas = document.querySelector('#game-container canvas') as HTMLCanvasElement | null;
-    if (!app || !canvas) return;
-    const a = app.getBoundingClientRect();
+    if (!stage || !canvas) return;
+    const a = stage.getBoundingClientRect();
     const c = canvas.getBoundingClientRect();
     hud.style.left = `${c.left - a.left}px`;
     hud.style.top = `${c.top - a.top}px`;
     hud.style.width = `${c.width}px`;
     hud.style.height = `${c.height}px`;
+  },
+
+  /** 轻量横幅提示（无限模式灯号等），自动消失且不阻挡操作 */
+  showToast(text: string, durationMs = 900) {
+    const stage = document.getElementById('stage') || document.getElementById('app');
+    if (!stage) return;
+    document.getElementById('story-toast')?.remove();
+    if (toastTimer !== null) window.clearTimeout(toastTimer);
+    const el = document.createElement('div');
+    el.id = 'story-toast';
+    el.textContent = text;
+    stage.appendChild(el);
+    toastTimer = window.setTimeout(() => {
+      el.remove();
+      toastTimer = null;
+    }, durationMs);
   },
 
   // ---------- 菜单 ----------
@@ -199,6 +250,8 @@ export const UI = {
       UI.btn(t('btnPlay'), () => UI.emit('play-next'), '', 'primary'),
       UI.btn(t('btnInfinity'), () => UI.showInfinitySelect(), 'secondary'),
       UI.btn(t('btnLevelSelect'), () => UI.showLevelSelect(), 'secondary'),
+      UI.btn(t('btnJournal'), () => UI.showJournal(UI.showTitle, 0), 'secondary'),
+      UI.btn(t('btnShop'), () => UI.showShop(UI.showTitle), 'secondary'),
       UI.btn(t('btnSettings'), () => UI.showSettings(UI.showTitle), 'secondary'),
       UI.btn(
         t('btnEditor'),
@@ -217,7 +270,12 @@ export const UI = {
     activePanel = { kind: 'select' };
     UI.clearOverlay();
     UI.showOverlay();
-    const panel = UI.panel([UI.h1(t('levelSelectTitle')), UI.div('level-grid')]);
+    const panel = UI.panel([UI.h1(t('levelSelectTitle'))]);
+    panel.classList.add('panel-wide');
+    const walletSub = UI.p(`${t('shopWallet')}: ${Save.data.walletCoins}`, 'sub');
+    walletSub.style.marginBottom = '6px';
+    panel.appendChild(walletSub);
+    panel.appendChild(UI.div('level-grid'));
     const grid = panel.querySelector('.level-grid') as HTMLDivElement;
 
     for (const lv of LevelRegistry.all) {
@@ -229,12 +287,26 @@ export const UI = {
       const themeBadge: Record<string, string> = { forest: '#9fd089', cave: '#8fd8c8', sky: '#f3b8a8' };
       const badgeColor = themeBadge[lv.theme ?? 'forest'] ?? '#f0be62';
       card.style.setProperty('--theme', unlocked ? badgeColor : '#5b6b70');
-      card.innerHTML = `
-        <div class="num" style="background:${unlocked ? badgeColor : '#4c585e'}">${lv.index + 1}</div>
-        <div class="name">${levelName(lv)}</div>
-        <div class="hint">${unlocked ? levelHint(lv) : t('levelLocked')}</div>
-        <div class="best">${save.bestMs !== null ? `${t('levelBest')} ${UI.fmtTime(save.bestMs)} · ${t('levelCoinsWord')} ${save.coins}/${save.totalCoins}` : ''}</div>
-      `;
+
+      const num = document.createElement('div');
+      num.className = 'num';
+      num.style.background = unlocked ? badgeColor : '#4c585e';
+      num.textContent = String(lv.index + 1);
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = levelName(lv);
+      const hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = unlocked ? expandKeyHints(levelHint(lv)) : t('levelLocked');
+      const best = document.createElement('div');
+      best.className = 'best';
+      best.textContent =
+        save.bestMs !== null
+          ? `${t('levelBest')} ${UI.fmtTime(save.bestMs)} · ${t('levelCoinsWord')} ${save.coins}/${save.totalCoins}`
+          : '';
+      card.append(num, name, hint, best);
+      if (save.starEval && unlocked) card.appendChild(makeStarChips(save.starEval));
+
       card.addEventListener('click', () => {
         Audio.unlock(true);
         Audio.sfx('ui');
@@ -243,6 +315,9 @@ export const UI = {
       grid.appendChild(card);
     }
 
+    panel.appendChild(
+      UI.btn(t('btnShop'), () => UI.showShop(() => UI.showLevelSelect()), 'secondary'),
+    );
     panel.appendChild(UI.btn(t('btnBack'), () => UI.showTitle(), 'secondary', 'back'));
     overlay.appendChild(panel);
     setupPanelFocus();
@@ -345,6 +420,11 @@ export const UI = {
         Settings.setDoubleDash(v);
       }),
     );
+    diffSection.appendChild(
+      makeToggle(t('setStorySubtitles'), d.storySubtitles, (v) => {
+        Settings.setStorySubtitles(v);
+      }),
+    );
     panel.appendChild(diffSection);
 
     if (settingsMsg) {
@@ -419,6 +499,8 @@ export const UI = {
         'resume',
       ),
       UI.btn(t('btnRestart'), () => UI.emit('restart')),
+      UI.btn(t('btnJournal'), () => UI.showJournal(() => UI.showPause(onResume), 0), 'secondary'),
+      UI.btn(t('btnShop'), () => UI.showShop(() => UI.showPause(onResume)), 'secondary'),
       UI.btn(t('btnSettings'), () => UI.showSettings(() => UI.showPause(onResume))),
       UI.btn(t('btnMenu'), () => UI.emit('go-menu')),
       UI.p(t('menuHintCeleste'), 'menu-hint'),
@@ -445,25 +527,101 @@ export const UI = {
     overlay.classList.add('active');
     const save = Save.level(data.levelId);
     const isBest = save.bestMs !== null && data.ms <= save.bestMs;
+    const story = data.isInfinity ? undefined : getStoryById(data.levelId);
+    const zh = Settings.data.locale !== 'en';
+
     const panel = UI.panel([
       UI.h1(data.isInfinity ? infinityRoundWinTitle(data.round ?? 1) : t('winTitle')),
-      UI.div('stats', `
-        <div class="stat">${t('statTime')} <b class="${isBest ? 'new-best' : ''}">${UI.fmtTime(data.ms)}</b></div>
-        <div class="stat">${t('statDeaths')} <b>${data.deaths}</b></div>
-        <div class="stat">${t('statCoins')} <b>${data.coins} / ${data.totalCoins}</b></div>
-        ${
-          data.isInfinity
-            ? `<div class="stat">${infinityRunSummary(data.round ?? 0, data.runDeaths ?? 0, data.runCoins ?? 0)}</div>`
-            : ''
-        }
-      `),
-      data.isInfinity
-        ? UI.btn(infinityContinueLabel((data.round ?? 0) + 1), () => UI.emit('infinity-next'), '', 'next')
-        : data.isLast
-          ? UI.p(t('winAllCleared'))
-          : UI.btn(t('btnNextLevel'), () => UI.emit('play-next', data.levelIndex + 1), '', 'next'),
-      UI.btn(t('btnLevelSelect'), () => UI.showLevelSelect(), 'secondary', 'back'),
-      UI.btn(t('btnMenuShort'), () => UI.emit('go-menu'), 'secondary'),
+    ]);
+    if (story || data.isLast) panel.classList.add('panel-wide');
+
+    const stats = UI.div('stats', '');
+    const statItems: Array<[string, string, boolean]> = [
+      [t('statTime'), UI.fmtTime(data.ms), isBest],
+      [t('statDeaths'), String(data.deaths), false],
+      [t('statCoins'), `${data.coins} / ${data.totalCoins}`, false],
+    ];
+    for (const [label, val, bestFlag] of statItems) {
+      const d = document.createElement('div');
+      d.className = 'stat';
+      d.append(document.createTextNode(label + ' '));
+      const b = document.createElement('b');
+      if (bestFlag) b.className = 'new-best';
+      b.textContent = val;
+      d.appendChild(b);
+      stats.appendChild(d);
+    }
+    if (data.isInfinity) {
+      const d = document.createElement('div');
+      d.className = 'stat';
+      d.textContent = infinityRunSummary(data.round ?? 0, data.runDeaths ?? 0, data.runCoins ?? 0);
+      stats.appendChild(d);
+    }
+    panel.appendChild(stats);
+
+    if (story) {
+      const ev = evaluateStars(story.stars, {
+        ms: data.ms, deaths: data.deaths, coins: data.coins, totalCoins: data.totalCoins,
+      });
+      panel.appendChild(makeStarChips(ev));
+      const ws = document.createElement('div');
+      ws.className = 'win-story';
+      const h = document.createElement('h3');
+      h.textContent = t('winStoryLabel');
+      const body = document.createElement('div');
+      body.textContent = zh ? story.winStory : story.winStoryEn;
+      const note = document.createElement('div');
+      note.className = 'story-note';
+      note.textContent = t('winEchoUnlockedNote');
+      ws.append(h, body, note);
+      panel.appendChild(ws);
+    }
+
+    if (!data.isInfinity && data.isLast) {
+      for (const ep of EPILOGUE) {
+        const box = document.createElement('div');
+        box.className = 'win-story epilogue';
+        const h = document.createElement('h3');
+        h.textContent = zh ? ep.title : ep.titleEn;
+        const body = document.createElement('div');
+        body.textContent = zh ? ep.text : ep.textEn;
+        box.append(h, body);
+        panel.appendChild(box);
+      }
+    }
+
+    if (data.isInfinity) {
+      const box = document.createElement('div');
+      box.className = 'win-story';
+      box.textContent = infinityBeaconLabel((data.round ?? 0) + 1);
+      panel.appendChild(box);
+      panel.appendChild(
+        UI.btn(infinityContinueLabel((data.round ?? 0) + 1), () => UI.emit('infinity-next'), '', 'next'),
+      );
+    } else if (!data.isLast) {
+      panel.appendChild(
+        UI.btn(t('btnNextLevel'), () => UI.emit('play-next', data.levelIndex + 1), '', 'next'),
+      );
+    } else {
+      panel.appendChild(UI.p(t('winAllCleared')));
+      panel.appendChild(
+        UI.btn(t('btnLevelSelect'), () => UI.showLevelSelect(), '', 'next'),
+      );
+    }
+
+    panel.appendChild(
+      UI.btn(t('btnJournal'), () => UI.showJournal(() => UI.showWin(data), 0), 'secondary'),
+    );
+    panel.appendChild(
+      UI.btn(t('btnShop'), () => UI.showShop(() => UI.showWin(data)), 'secondary'),
+    );
+    if (!data.isLast || data.isInfinity) {
+      panel.appendChild(UI.btn(t('btnLevelSelect'), () => UI.showLevelSelect(), 'secondary', 'back'));
+      panel.appendChild(UI.btn(t('btnMenuShort'), () => UI.emit('go-menu'), 'secondary'));
+    } else {
+      panel.appendChild(UI.btn(t('btnMenuShort'), () => UI.emit('go-menu'), 'secondary', 'back'));
+    }
+    panel.appendChild(
       UI.p(
         data.isLast
           ? t('winHintLast')
@@ -472,7 +630,277 @@ export const UI = {
             : t('winHintNext'),
         'menu-hint win-hint',
       ),
-    ]);
+    );
+    overlay.appendChild(panel);
+    setupPanelFocus();
+  },
+
+  // ---------- 灯志与图鉴 ----------
+
+  showJournal(back: () => void, tab = 0) {
+    activePanel = { kind: 'journal', back, tab };
+    UI.clearOverlay();
+    UI.showOverlay();
+    const zh = Settings.data.locale !== 'en';
+    const panel = UI.panel([UI.h1(t('btnJournal'))]);
+    panel.classList.add('panel-wide');
+
+    const tabs = document.createElement('div');
+    tabs.className = 'journal-tabs';
+    tabs.append(
+      UI.btn(t('btnTabEchoes'), () => UI.showJournal(back, 0), tab === 0 ? '' : 'secondary'),
+      UI.btn(t('btnTabCodex'), () => UI.showJournal(back, 1), tab === 1 ? '' : 'secondary'),
+    );
+    panel.appendChild(tabs);
+
+    const list = document.createElement('div');
+    list.className = 'journal-list';
+    panel.appendChild(list);
+
+    if (tab === 0) {
+      list.appendChild(UI.p(t('journalOpenHint'), 'shop-note'));
+      for (const lv of LevelRegistry.all) {
+        const s = getStoryById(lv.id);
+        const unlocked = lv.index <= Save.data.unlocked;
+        const card = document.createElement('div');
+        card.className = unlocked ? 'journal-card' : 'journal-card locked-card';
+        const h = document.createElement('h3');
+        h.textContent = levelName(lv);
+        card.appendChild(h);
+        if (!unlocked || !s) {
+          const lock = document.createElement('div');
+          lock.textContent = t('journalLocked');
+          card.appendChild(lock);
+        } else {
+          const intro = document.createElement('div');
+          intro.textContent = `${t('journalSLabel')}：${zh ? s.story : s.storyEn}`;
+          card.appendChild(intro);
+          for (let idx = 0; idx < 2; idx++) {
+            const key = `${lv.id}:c:${idx}`;
+            const open = Save.data.journalEchoIds.includes(key);
+            const row = document.createElement('div');
+            row.className = open ? 'echo-line' : 'echo-line locked';
+            row.textContent = open
+              ? `[${t('echoOpenTag')}] ${zh ? s.echoes[idx].text : s.echoes[idx].textEn}`
+              : `[${t('echoLockedTag')}] — —`;
+            card.appendChild(row);
+          }
+          if (Save.level(lv.id).bestMs !== null) {
+            const winLine = document.createElement('div');
+            winLine.className = 'win-line';
+            winLine.textContent = `${t('winStoryLabel')}：${zh ? s.winStory : s.winStoryEn}`;
+            card.appendChild(winLine);
+          }
+          const ev = Save.level(lv.id).starEval;
+          if (ev) card.appendChild(makeStarChips(ev));
+        }
+        list.appendChild(card);
+      }
+    } else {
+      for (const entry of CODEX_ENTRIES) {
+        const open = Save.data.unlocked >= entry.unlockIndex;
+        const card = document.createElement('div');
+        card.className = open ? 'codex-card' : 'codex-card journal-card locked-card';
+
+        const iconBox = document.createElement('div');
+        iconBox.className = 'codex-icon-box';
+        const iconEl = makeSheetIcon(entry.iconSet, entry.icon);
+        if (!open) {
+          iconEl.style.opacity = '0.25';
+          iconEl.style.filter = 'grayscale(0.8)';
+        }
+        iconBox.appendChild(iconEl);
+        card.appendChild(iconBox);
+
+        const body = document.createElement('div');
+        body.className = 'codex-body';
+        body.style.flex = '1';
+        const h = document.createElement('h3');
+        h.textContent = open ? (zh ? entry.title : entry.titleEn) : '— —';
+        const p = document.createElement('p');
+        p.textContent = open ? (zh ? entry.body : entry.bodyEn) : t('journalLocked');
+        body.append(h, p);
+
+        if (open && entry.cat === 'bestiary') {
+          body.appendChild(UI.p(t('bestiaryPlayHint'), 'shop-note'));
+          const state = { mode: 'idle' as 'idle' | 'lunge' | 'shatter', idx: 0 };
+          const setMode = (m: 'idle' | 'lunge' | 'shatter') => {
+            state.mode = m;
+            state.idx = 0;
+          };
+          const row = document.createElement('div');
+          row.className = 'journal-tabs';
+          row.style.justifyContent = 'flex-start';
+          row.append(
+            UI.btn(t('huskIdleBtn'), () => setMode('idle'), 'secondary'),
+            UI.btn(t('huskLungeBtn'), () => setMode('lunge'), 'secondary'),
+            UI.btn(t('huskShatterBtn'), () => setMode('shatter'), 'secondary'),
+          );
+          body.appendChild(row);
+          let tick = 0;
+          const timer = window.setInterval(() => {
+            tick++;
+            if (state.mode === 'idle') {
+              setSheetFrame(iconEl, 'frost', state.idx % 2);
+            } else if (state.mode === 'lunge') {
+              const seq = [2, 3, 0];
+              if (tick % 3 === 0) state.idx++;
+              setSheetFrame(iconEl, 'frost', seq[state.idx % seq.length]);
+            } else {
+              const seq = [4, 5, 4, 0];
+              if (tick % 2 === 0) state.idx++;
+              setSheetFrame(iconEl, 'frost', seq[state.idx % seq.length]);
+            }
+          }, 160);
+          panelTimers.push(timer);
+        }
+        card.appendChild(body);
+        list.appendChild(card);
+      }
+    }
+
+    panel.appendChild(UI.btn(t('btnBack'), back, 'secondary', 'back'));
+    overlay.appendChild(panel);
+    setupPanelFocus();
+  },
+
+  // ---------- 灯器小铺（皮肤残影 + 纪念摆件橱窗） ----------
+
+  showShop(back: () => void) {
+    activePanel = { kind: 'shop', back };
+    UI.clearOverlay();
+    UI.showOverlay();
+    const zh = Settings.data.locale !== 'en';
+    const d = Save.data;
+
+    const panel = UI.panel([UI.h1(t('btnShop'))]);
+    panel.classList.add('panel-wide');
+    panel.appendChild(UI.p(`${t('shopWallet')}: ${d.walletCoins}`, 'shop-balance'));
+    panel.appendChild(UI.p(t('shopTotalPool'), 'shop-note'));
+
+    // 纪念摆件橱窗陈列架
+    const shelf = document.createElement('div');
+    shelf.className = 'trinket-shelf';
+    for (const item of SHOP_TRINKETS) {
+      const owned = d.purchasedIds.includes(item.id);
+      const slot = document.createElement('div');
+      slot.className = owned ? 'trinket-slot owned' : 'trinket-slot';
+      const ic = makeSheetIcon('icons', item.icon);
+      if (!owned) {
+        ic.style.opacity = '0.28';
+        ic.style.filter = 'grayscale(0.8)';
+      }
+      const label = document.createElement('span');
+      label.textContent = (zh ? item.name : item.nameEn).replace(/^纪念摆件：/, '').replace(/^Keepsake: /, '');
+      slot.append(ic, label);
+      shelf.appendChild(slot);
+    }
+
+    const hTrinket = document.createElement('h2');
+    hTrinket.textContent = t('shopTrinketsTitle');
+    panel.append(hTrinket, shelf);
+
+    for (const item of SHOP_TRINKETS) {
+      const owned = d.purchasedIds.includes(item.id);
+      const row = document.createElement('div');
+      row.className = 'shop-item';
+      const info = document.createElement('div');
+      info.className = 'info';
+      const h = document.createElement('h3');
+      h.textContent = zh ? item.name : item.nameEn;
+      const p = document.createElement('p');
+      p.textContent = zh ? item.desc : item.descEn;
+      info.append(h, p);
+
+      const side = document.createElement('div');
+      side.className = 'side';
+      const price = document.createElement('span');
+      price.className = 'price-tag';
+      price.textContent = `${item.costCoins}`;
+      side.appendChild(price);
+      if (owned) {
+        const tag = document.createElement('span');
+        tag.className = 'px-tag-btn';
+        tag.textContent = t('shopOwned');
+        side.appendChild(tag);
+      } else if (d.walletCoins >= item.costCoins) {
+        side.appendChild(
+          UI.btn(t('shopBuy'), () => {
+            const r = Save.buySku(item.id, item.costCoins);
+            if (r.ok) {
+              Audio.sfx('coin');
+              UI.showShop(back);
+            }
+          }),
+        );
+      } else {
+        const tag = document.createElement('span');
+        tag.className = 'px-tag-btn';
+        tag.textContent = t('shopPoor');
+        side.appendChild(tag);
+      }
+      row.append(info, side);
+      panel.appendChild(row);
+    }
+
+    const hSkin = document.createElement('h2');
+    hSkin.textContent = t('shopSkinsTitle');
+    panel.appendChild(hSkin);
+
+    // 默认原色残影行（免费随时切回）
+    const defaultOwned = d.equippedSkinId === DEFAULT_SKIN_ID;
+    panel.appendChild(
+      makeShopRow({
+        title: t('skinDefaultName'),
+        desc: t('skinDefaultDesc'),
+        swatch: 'linear-gradient(135deg, #f0be62 50%, #4e8d87 50%)',
+        sideNode: defaultOwned
+          ? makeTagSpan(t('shopEquipped'))
+          : UI.btn(t('shopEquip'), () => {
+              Save.equipSkin(DEFAULT_SKIN_ID);
+              UI.showShop(back);
+            }, 'secondary'),
+      }),
+    );
+
+    for (const skin of SHOP_SKINS) {
+      const owned = d.purchasedIds.includes(skin.id);
+      const equipped = d.equippedSkinId === skin.id;
+      let sideNode: HTMLElement;
+      if (!owned) {
+        if (d.walletCoins >= skin.costCoins) {
+          sideNode = UI.btn(t('shopBuy'), () => {
+            const r = Save.buySku(skin.id, skin.costCoins);
+            if (r.ok) {
+              Save.equipSkin(skin.id);
+              Audio.sfx('coin');
+              UI.showShop(back);
+            }
+          });
+          sideNode.dataset.cost = String(skin.costCoins);
+        } else {
+          sideNode = makeTagSpan(`${skin.costCoins} · ${t('shopPoor')}`);
+        }
+      } else if (equipped) {
+        sideNode = makeTagSpan(t('shopEquipped'));
+      } else {
+        sideNode = UI.btn(t('shopEquip'), () => {
+          Save.equipSkin(skin.id);
+          UI.showShop(back);
+        }, 'secondary');
+      }
+      panel.appendChild(
+        makeShopRow({
+          title: zh ? skin.name : skin.nameEn,
+          desc: zh ? skin.desc : skin.descEn,
+          swatch: skin.tintHex,
+          sideNode,
+        }),
+      );
+    }
+
+    void SHOP_TOTAL_COST;
+    panel.appendChild(UI.btn(t('btnBack'), back, 'secondary', 'back'));
     overlay.appendChild(panel);
     setupPanelFocus();
   },
@@ -490,6 +918,8 @@ export const UI = {
     UI.clearOverlay();
   },
   clearOverlay() {
+    for (const id of panelTimers) window.clearInterval(id);
+    panelTimers.length = 0;
     overlay.innerHTML = '';
   },
 
@@ -557,6 +987,72 @@ export const UI = {
     UI.listeners.get(event)?.forEach((f) => f(data));
   },
 };
+
+// ---------- 灯志/商店 DOM 小组件 ----------
+
+function makeSheetIcon(set: 'icons' | 'frost', frame: number): HTMLDivElement {
+  const el = document.createElement('div');
+  el.className = 'px-sheet-img';
+  setSheetFrame(el, set, frame);
+  return el;
+}
+
+function setSheetFrame(el: HTMLElement, set: 'icons' | 'frost', frame: number): void {
+  const file = set === 'icons' ? 'story-icons.png' : 'frost-husk.png';
+  const sheetW = set === 'icons' ? 512 : 192;
+  el.style.backgroundImage = `url('${ART_BASE}assets/art/${file}')`;
+  el.style.backgroundSize = `${sheetW * 2}px ${32 * 2}px`;
+  el.style.backgroundPosition = `${-frame * 64}px 0px`;
+}
+
+function makeStarChips(ev?: LevelStarEvaluation): HTMLDivElement {
+  const row = document.createElement('div');
+  row.className = 'star-badges';
+  const defs: Array<[boolean, string]> = [
+    [!!ev?.speedClear, t('starSpeed')],
+    [!!ev?.allCoins, t('starCoins')],
+    [!!ev?.noDeath, t('starNoHit')],
+  ];
+  for (const [on, label] of defs) {
+    const chip = document.createElement('span');
+    chip.className = on ? 'star-chip' : 'star-chip dim';
+    chip.textContent = label;
+    row.appendChild(chip);
+  }
+  return row;
+}
+
+function makeTagSpan(text: string): HTMLSpanElement {
+  const s = document.createElement('span');
+  s.className = 'px-tag-btn';
+  s.textContent = text;
+  return s;
+}
+
+function makeShopRow(opts: {
+  title: string;
+  desc: string;
+  swatch: string;
+  sideNode: HTMLElement;
+}): HTMLDivElement {
+  const row = document.createElement('div');
+  row.className = 'shop-item';
+  const swatch = document.createElement('div');
+  swatch.className = 'swatch-chip';
+  swatch.style.background = opts.swatch;
+  const info = document.createElement('div');
+  info.className = 'info';
+  const h = document.createElement('h3');
+  h.textContent = opts.title;
+  const p = document.createElement('p');
+  p.textContent = opts.desc;
+  info.append(h, p);
+  const side = document.createElement('div');
+  side.className = 'side';
+  side.appendChild(opts.sideNode);
+  row.append(swatch, info, side);
+  return row;
+}
 
 // ---------- 设置页内部 ----------
 

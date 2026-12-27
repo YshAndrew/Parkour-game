@@ -65,6 +65,12 @@ export interface LevelWorldOptions {
   theme?: ArtTheme;
   lavaSpots?: Array<{ x: number; y: number }>;
   lanternGlows?: Array<{ x: number; y: number }>;
+  /** 主线剧情战役开关：控制钱包入账等主线专属回调（编辑器/无限模式关闭） */
+  campaign?: boolean;
+  /** 皮肤残影主色（null/undefined = 默认金青双色） */
+  trailColor?: number | null;
+  onCoinCollected?: (tileX: number, tileY: number) => void;
+  onCheckpointActivated?: (orderedIndex: number, x: number, y: number) => void;
 }
 
 /** 死亡后自动重生的延迟（秒） */
@@ -140,17 +146,26 @@ export class LevelWorld {
   private hooks: WorldHooks = {};
   private respawnPoint = { x: 0, y: 0 };
   private deadTimer = 0;
+  private opts: LevelWorldOptions;
+  private orderedCheckpoints: Checkpoint[] = [];
+  private trailColor: number | null;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly level: ParsedLevel,
     options: LevelWorldOptions = {},
   ) {
+    this.opts = options;
+    this.trailColor = options.trailColor ?? null;
     this.theme = resolveTheme(options.theme ?? level.theme);
     this.lavaSpots = options.lavaSpots ?? [];
     this.buildCollisionGrids();
     this.buildParticles();
     this.buildEntities();
+    // C 与回响映射唯一顺序：x 升序，同 x 按 y 降序
+    this.orderedCheckpoints = [...this.checkpoints].sort((a, b) =>
+      a.tileX !== b.tileX ? a.tileX - b.tileX : b.tileY - a.tileY,
+    );
     this.buildPlayer();
 
     for (const lp of options.lanternGlows ?? []) {
@@ -475,6 +490,9 @@ export class LevelWorld {
       Audio.sfx('dash');
       this.hitstopT = Math.max(this.hitstopT, FEEL.hitstopDash);
       this.squashT = Math.max(this.squashT, 0.1);
+      if (this.trailColor !== null) {
+        this.dustBurst(this.player.cx, b.y + b.h - 4, 6, this.trailColor);
+      }
     }
     if (ev.superdashed) {
       Audio.sfx('superdash');
@@ -685,9 +703,18 @@ export class LevelWorld {
     s.setPosition(0, FEET_Y);
   }
 
+  setTrailColor(c: number | null) {
+    this.trailColor = c;
+  }
+
+  /** 剧情关键物/排压铜盘触发时的金色星芒反馈 */
+  burstStars(x: number, y: number) {
+    this.fxStar.explode(14, x, y);
+  }
+
   private spawnGhost() {
     const s = this.playerSprite;
-    const tint = Math.random() < 0.5 ? 0xffc96b : 0x9fe8d8;
+    const tint = this.trailColor ?? (Math.random() < 0.5 ? 0xffc96b : 0x9fe8d8);
     const ghost = this.scene.add
       .image(this.playerGfx.x, this.playerGfx.y, 'art:hero', s.frame.name)
       .setOrigin(0.5, FOOT_ANCHOR)
@@ -837,6 +864,11 @@ export class LevelWorld {
         this.fxSquare.explode(5, c.x, c.y);
         this.coinsTaken++;
         Audio.sfx('coin');
+        if (this.opts.campaign && this.opts.onCoinCollected) {
+          const tx = Math.round((c.x - TILE / 2) / TILE);
+          const ty = Math.round((c.y - TILE / 2) / TILE);
+          this.opts.onCoinCollected(tx, ty);
+        }
       }
     }
   }
@@ -860,6 +892,10 @@ export class LevelWorld {
         this.fxSquare.explode(10, cp.x, cp.y - 10);
         // 站在旗帜所在格的底面上，避免脚底嵌入下方方块
         this.respawnPoint = standPos(cp.tileX, cp.tileY);
+        if (this.opts.campaign && this.opts.onCheckpointActivated) {
+          const orderedIndex = this.orderedCheckpoints.indexOf(cp);
+          this.opts.onCheckpointActivated(orderedIndex, cp.x, cp.y - 14);
+        }
       }
     }
   }

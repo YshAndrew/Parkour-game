@@ -8,31 +8,36 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2314222c'/%3E%3Crect x='2' y='10' width='12' height='4' fill='%23545f5b'/%3E%3Crect x='2' y='9' width='12' height='2' fill='%2388b56b'/%3E%3Crect x='10' y='3' width='4' height='6' fill='%23f0be62'/%3E%3C/svg%3E"
     />
-    <script type="module" crossorigin src="./assets/game-B6wS7JyF.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/LevelWorld-MxM4RyJb.js">
-    <link rel="stylesheet" crossorigin href="./assets/game-TA62yWNY.css">
+    <script type="module" crossorigin src="./assets/game-hlILaIbp.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/LevelWorld-Dr1gzOQ8.js">
+    <link rel="stylesheet" crossorigin href="./assets/game-eI4SSoro.css">
   </head>
   <body>
     <div id="app">
-      <div id="game-container"></div>
+      <div id="stage">
+        <div id="game-container"></div>
 
-      <!-- 游戏内 HUD -->
-      <div id="hud" class="hidden">
-        <div class="hud-left">
-          <span id="hud-level"></span>
+        <!-- 游戏内 HUD -->
+        <div id="hud" class="hidden">
+          <div class="hud-left">
+            <span id="hud-level"></span>
+          </div>
+          <div class="hud-right">
+            <span id="hud-coins" class="ico-coin" title="金币"></span>
+            <span id="hud-deaths" class="ico-death" title="死亡次数"></span>
+            <span id="hud-time" class="ico-time" title="用时"></span>
+          </div>
         </div>
-        <div class="hud-right">
-          <span id="hud-coins" class="ico-coin" title="金币"></span>
-          <span id="hud-deaths" class="ico-death" title="死亡次数"></span>
-          <span id="hud-time" class="ico-time" title="用时"></span>
-        </div>
+
+        <!-- 菜单 / 暂停 / 结算 覆盖层（由 ui.ts 渲染） -->
+        <div id="overlay"></div>
+
+        <!-- 死亡闪屏 -->
+        <div id="flash"></div>
       </div>
 
-      <!-- 菜单 / 暂停 / 结算 覆盖层（由 ui.ts 渲染） -->
-      <div id="overlay"></div>
-
-      <!-- 死亡闪屏 -->
-      <div id="flash"></div>
+      <!-- 画布外剧情字幕横条：固定 46px 文档流槽位（空闲为暗色灯纹槽），绝不改变高度 -->
+      <div id="story-bar" class="story-bar story-bar--idle"></div>
     </div>
   </body>
 </html>

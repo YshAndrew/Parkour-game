@@ -60,6 +60,24 @@ export function preloadArt(scene: Phaser.Scene): void {
       frameHeight: 64,
     });
   }
+  if (markQueued(scene.game, 'art:story-icons')) {
+    load.spritesheet('art:story-icons', `${BASE}assets/art/story-icons.png`, {
+      frameWidth: 32,
+      frameHeight: 32,
+    });
+  }
+  if (markQueued(scene.game, 'art:story-props')) {
+    load.spritesheet('art:story-props', `${BASE}assets/art/story-props.png`, {
+      frameWidth: 32,
+      frameHeight: 32,
+    });
+  }
+  if (markQueued(scene.game, 'art:frost-husk')) {
+    load.spritesheet('art:frost-husk', `${BASE}assets/art/frost-husk.png`, {
+      frameWidth: 32,
+      frameHeight: 32,
+    });
+  }
   const themes: ArtTheme[] = ['forest', 'cave', 'sky'];
   for (const th of themes) {
     if (markQueued(scene.game, `art:bg-far-${th}`)) {

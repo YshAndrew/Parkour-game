@@ -1,0 +1,519 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "ebfe8fa491bc3c42296a7a4fa30bbe20cf5b94bafaf3075d94b27f2b83ca498d",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#16212a",
+      "K": "#2a3942",
+      "s": "#5c6b6d",
+      "S": "#87968f",
+      "m": "#6c9c63",
+      "M": "#9fd089",
+      "c": "#355e63",
+      "C": "#4e8d87",
+      "o": "#b88335",
+      "O": "#f0be62",
+      "y": "#ffe6a3",
+      "w": "#eef2f5",
+      "W": "#c9d4d8",
+      "i": "#5d639c",
+      "I": "#3f4475",
+      "r": "#e8874f",
+      "R": "#f5b942",
+      "e": "#8fe6cc",
+      "E": "#3f8f88",
+      "b": "#6e4a33",
+      "d": "#b8453e",
+      "D": "#ff8c42",
+      "u": "#9ec7d6",
+      "U": "#5e8ea6",
+      "f": "#6b7f96",
+      "F": "#46586b"
+    },
+    "variants": {}
+  },
+  "outputs": [
+    {
+      "path": "base/frames/everlamp.png",
+      "sha256": "91e5b8d4551a0d964aa69ac147c73cdbcf1a57c580e8ce4727a43932a9973cad",
+      "bytes": 349
+    },
+    {
+      "path": "base/frames/relic-niche.png",
+      "sha256": "83fb7605152b1e5eb469d24c9e5103b3c25f727df44af79b5a7bcc39707302b8",
+      "bytes": 305
+    },
+    {
+      "path": "base/frames/tool-locker.png",
+      "sha256": "9f4703be42fb533443e1be2e76066b50021033ac895a0a658585514f373ecd15",
+      "bytes": 212
+    },
+    {
+      "path": "base/frames/map-cabinet.png",
+      "sha256": "301fa044dca60c8202b3a0b1432718d4e07beeab025873297b0e3eb98154cf6e",
+      "bytes": 274
+    },
+    {
+      "path": "base/frames/purge-plate.png",
+      "sha256": "9b25ee7a652f1934a70736719cb96664da7c4b207d9f3049182a5d61c23013b0",
+      "bytes": 238
+    },
+    {
+      "path": "base/frames/steam-vent.png",
+      "sha256": "56e7b944016fd594737b776159a55544a2fb7c31d14f70a1a5383fdfc15b83aa",
+      "bytes": 369
+    },
+    {
+      "path": "base/frames/pipe-bridge.png",
+      "sha256": "3f948b131c237b3165ba099684b1bf8006da9ce397b429269bc624da556ab429",
+      "bytes": 264
+    },
+    {
+      "path": "base/frames/gate-bell.png",
+      "sha256": "a7ddfd0c03fb22bde1ea90ac233f28ce6eedd3ac96dbb532dabf1e1e173d15f2",
+      "bytes": 321
+    },
+    {
+      "path": "base/frames/stone-tablet.png",
+      "sha256": "2f76a18a88f8adbe44b1bdac15f9643bbb52e9a8e8574856f5b1a1259b4ad5cf",
+      "bytes": 299
+    },
+    {
+      "path": "base/frames/chain-shutter.png",
+      "sha256": "37151e5fa2153a9bf6690f74a951bec1215968a14833b301241130b00f2eb555",
+      "bytes": 422
+    },
+    {
+      "path": "base/frames/outer-lever.png",
+      "sha256": "5d05dcedbe85149c2f19a24d4df6745a394c1967136e8b1baa73907316e76591",
+      "bytes": 512
+    },
+    {
+      "path": "base/frames/main-lever-brace.png",
+      "sha256": "0245cbccc4efa507f648746fb6ed02418d265912a57ca8edd362ac172f3f64ca",
+      "bytes": 410
+    },
+    {
+      "path": "preview-x5.png",
+      "sha256": "526ca70e677a58411d769a9ecd499ed80340f6c8b774062f48c78ad85f414f8d",
+      "bytes": 5400
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 10,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../../forge-specs/story-props.pixelspec.json",
+        "sha256": "ebfe8fa491bc3c42296a7a4fa30bbe20cf5b94bafaf3075d94b27f2b83ca498d",
+        "bytes": 14568
+      }
+    ],
+    "outputs": [
+      {
+        "path": "base/frames/everlamp.png",
+        "sha256": "91e5b8d4551a0d964aa69ac147c73cdbcf1a57c580e8ce4727a43932a9973cad",
+        "bytes": 349
+      },
+      {
+        "path": "base/frames/relic-niche.png",
+        "sha256": "83fb7605152b1e5eb469d24c9e5103b3c25f727df44af79b5a7bcc39707302b8",
+        "bytes": 305
+      },
+      {
+        "path": "base/frames/tool-locker.png",
+        "sha256": "9f4703be42fb533443e1be2e76066b50021033ac895a0a658585514f373ecd15",
+        "bytes": 212
+      },
+      {
+        "path": "base/frames/map-cabinet.png",
+        "sha256": "301fa044dca60c8202b3a0b1432718d4e07beeab025873297b0e3eb98154cf6e",
+        "bytes": 274
+      },
+      {
+        "path": "base/frames/purge-plate.png",
+        "sha256": "9b25ee7a652f1934a70736719cb96664da7c4b207d9f3049182a5d61c23013b0",
+        "bytes": 238
+      },
+      {
+        "path": "base/frames/steam-vent.png",
+        "sha256": "56e7b944016fd594737b776159a55544a2fb7c31d14f70a1a5383fdfc15b83aa",
+        "bytes": 369
+      },
+      {
+        "path": "base/frames/pipe-bridge.png",
+        "sha256": "3f948b131c237b3165ba099684b1bf8006da9ce397b429269bc624da556ab429",
+        "bytes": 264
+      },
+      {
+        "path": "base/frames/gate-bell.png",
+        "sha256": "a7ddfd0c03fb22bde1ea90ac233f28ce6eedd3ac96dbb532dabf1e1e173d15f2",
+        "bytes": 321
+      },
+      {
+        "path": "base/frames/stone-tablet.png",
+        "sha256": "2f76a18a88f8adbe44b1bdac15f9643bbb52e9a8e8574856f5b1a1259b4ad5cf",
+        "bytes": 299
+      },
+      {
+        "path": "base/frames/chain-shutter.png",
+        "sha256": "37151e5fa2153a9bf6690f74a951bec1215968a14833b301241130b00f2eb555",
+        "bytes": 422
+      },
+      {
+        "path": "base/frames/outer-lever.png",
+        "sha256": "5d05dcedbe85149c2f19a24d4df6745a394c1967136e8b1baa73907316e76591",
+        "bytes": 512
+      },
+      {
+        "path": "base/frames/main-lever-brace.png",
+        "sha256": "0245cbccc4efa507f648746fb6ed02418d265912a57ca8edd362ac172f3f64ca",
+        "bytes": 410
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "1.0.2"
+    },
+    "frames": [
+      {
+        "file": "base/frames/everlamp.png",
+        "variant": "base",
+        "frame": "everlamp",
+        "visible": 423,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 0,
+        "l_corners": 5,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          2,
+          25,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/relic-niche.png",
+        "variant": "base",
+        "frame": "relic-niche",
+        "visible": 653,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 9,
+        "orphans": 2,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          3,
+          29,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/tool-locker.png",
+        "variant": "base",
+        "frame": "tool-locker",
+        "visible": 556,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 0,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          6,
+          3,
+          26,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/map-cabinet.png",
+        "variant": "base",
+        "frame": "map-cabinet",
+        "visible": 555,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 0,
+        "l_corners": 1,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          2,
+          28,
+          30
+        ]
+      },
+      {
+        "file": "base/frames/purge-plate.png",
+        "variant": "base",
+        "frame": "purge-plate",
+        "visible": 316,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 4,
+        "l_corners": 4,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          14,
+          29,
+          30
+        ]
+      },
+      {
+        "file": "base/frames/steam-vent.png",
+        "variant": "base",
+        "frame": "steam-vent",
+        "visible": 371,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 14,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          6,
+          28,
+          29
+        ]
+      },
+      {
+        "file": "base/frames/pipe-bridge.png",
+        "variant": "base",
+        "frame": "pipe-bridge",
+        "visible": 400,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 0,
+        "l_corners": 8,
+        "outline_gaps": 0,
+        "bbox": [
+          2,
+          8,
+          30,
+          25
+        ]
+      },
+      {
+        "file": "base/frames/gate-bell.png",
+        "variant": "base",
+        "frame": "gate-bell",
+        "visible": 542,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 1,
+        "l_corners": 3,
+        "outline_gaps": 0,
+        "bbox": [
+          2,
+          4,
+          30,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/stone-tablet.png",
+        "variant": "base",
+        "frame": "stone-tablet",
+        "visible": 646,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 0,
+        "l_corners": 8,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          2,
+          28,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/chain-shutter.png",
+        "variant": "base",
+        "frame": "chain-shutter",
+        "visible": 605,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 29,
+        "l_corners": 10,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          3,
+          28,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/outer-lever.png",
+        "variant": "base",
+        "frame": "outer-lever",
+        "visible": 397,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 19,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          1,
+          31,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/main-lever-brace.png",
+        "variant": "base",
+        "frame": "main-lever-brace",
+        "visible": 455,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 18,
+        "l_corners": 8,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          2,
+          31,
+          31
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "story-props",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      32,
+      32
+    ],
+    "anchor_px": [
+      16,
+      31
+    ],
+    "outline": "solid",
+    "variants": {
+      "base": "base"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "everlamp",
+        "file": "frames/everlamp.png"
+      },
+      {
+        "index": 1,
+        "name": "relic-niche",
+        "file": "frames/relic-niche.png"
+      },
+      {
+        "index": 2,
+        "name": "tool-locker",
+        "file": "frames/tool-locker.png"
+      },
+      {
+        "index": 3,
+        "name": "map-cabinet",
+        "file": "frames/map-cabinet.png"
+      },
+      {
+        "index": 4,
+        "name": "purge-plate",
+        "file": "frames/purge-plate.png"
+      },
+      {
+        "index": 5,
+        "name": "steam-vent",
+        "file": "frames/steam-vent.png"
+      },
+      {
+        "index": 6,
+        "name": "pipe-bridge",
+        "file": "frames/pipe-bridge.png"
+      },
+      {
+        "index": 7,
+        "name": "gate-bell",
+        "file": "frames/gate-bell.png"
+      },
+      {
+        "index": 8,
+        "name": "stone-tablet",
+        "file": "frames/stone-tablet.png"
+      },
+      {
+        "index": 9,
+        "name": "chain-shutter",
+        "file": "frames/chain-shutter.png"
+      },
+      {
+        "index": 10,
+        "name": "outer-lever",
+        "file": "frames/outer-lever.png"
+      },
+      {
+        "index": 11,
+        "name": "main-lever-brace",
+        "file": "frames/main-lever-brace.png"
+      }
+    ],
+    "preview": {
+      "file": "preview-x5.png",
+      "scale": 5,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

@@ -23,6 +23,8 @@ export interface SettingsData {
   bgmVolume: number;
   /** 0~1 音效音量 */
   sfxVolume: number;
+  /** 剧情字幕（画布外横条 S/C 显示开关；E 结算文案不受影响） */
+  storySubtitles: boolean;
 }
 
 type SettingsListener = (data: SettingsData) => void;
@@ -48,6 +50,7 @@ function cloneDefaults(): SettingsData {
     masterVolume: 0.75,
     bgmVolume: 0.5,
     sfxVolume: 0.85,
+    storySubtitles: true,
   };
 }
 
@@ -69,6 +72,7 @@ function normalize(data: Partial<SettingsData>): SettingsData {
     masterVolume: clamp01(data.masterVolume, def.masterVolume),
     bgmVolume: clamp01(data.bgmVolume, def.bgmVolume),
     sfxVolume: clamp01(data.sfxVolume, def.sfxVolume),
+    storySubtitles: typeof data.storySubtitles === 'boolean' ? data.storySubtitles : def.storySubtitles,
   };
 }
 
@@ -160,6 +164,12 @@ export const Settings = {
 
   setSfxVolume(v: number) {
     Settings.data.sfxVolume = clamp01(v, Settings.data.sfxVolume);
+    persist(Settings.data);
+    notify();
+  },
+
+  setStorySubtitles(v: boolean) {
+    Settings.data.storySubtitles = !!v;
     persist(Settings.data);
     notify();
   },

@@ -1,0 +1,227 @@
+{
+  "status": "pass",
+  "method": "pixel_qa.py: every input PNG is loaded as 8-bit RGBA and measured with codeart_core.qa_pixels (alpha census, exact palette lookup, 4-neighbour outline gaps and L-corners against codeart_core.QA_PIXEL_GATES); optional codeart_core.detect_grid, an anchor bounds check and forge_core.seam_report on the frame loop; each check is valued at the worst frame",
+  "notProven": [
+    "Readability, silhouette and appeal at game scale; look at the review sheet.",
+    "Motion quality, timing and spacing; the onion row and loop seam only flag symptoms.",
+    "That the frames share a registered root; the anchor is only checked to lie inside each canvas.",
+    "Outline continuity and L-corners: no --outline colour was given."
+  ],
+  "checks": [
+    {
+      "id": "partial_alpha",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0
+    },
+    {
+      "id": "off_palette",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0
+    },
+    {
+      "id": "outline_gaps",
+      "status": "skipped",
+      "value": null,
+      "threshold": 0
+    },
+    {
+      "id": "l_corners",
+      "status": "skipped",
+      "value": null,
+      "threshold": 10
+    },
+    {
+      "id": "same_size",
+      "status": "pass",
+      "value": [
+        [
+          32,
+          32
+        ]
+      ],
+      "threshold": "one canvas size"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "frost-husk/base/frames/idle-a.png",
+      "sha256": "b86bd421fca02492b7a4269387a96d49d720e26875f22bcf8fa2c080cdad4337",
+      "bytes": 567
+    },
+    {
+      "path": "frost-husk/base/frames/idle-b.png",
+      "sha256": "74ae03eeab756fb283eb878e0eeb52566bb02d2f74d91eb7748a4a698cc2afc4",
+      "bytes": 569
+    },
+    {
+      "path": "frost-husk/base/frames/lunge-windup.png",
+      "sha256": "c4e685b064e72d0f6cfac6f6a730d98b56a5039dbad4e1e8fd47e51bba1c0868",
+      "bytes": 548
+    },
+    {
+      "path": "frost-husk/base/frames/lunge-strike.png",
+      "sha256": "ac333469ac89385a54a1f5536fa1edd08d7f9a33592b1617674c5ed75f42f026",
+      "bytes": 583
+    },
+    {
+      "path": "frost-husk/base/frames/shatter-a.png",
+      "sha256": "2def9a25a4929ac91aacb600990d3456700e887862bc0ca4f6f8f1106c490477",
+      "bytes": 420
+    },
+    {
+      "path": "frost-husk/base/frames/shatter-b.png",
+      "sha256": "f03df846b3b202da4bb5ac69bde118dbe8480317dde3be5b77d6f4bf4465e9ac",
+      "bytes": 396
+    },
+    {
+      "path": "../../forge-specs/frost-husk.pixelspec.json",
+      "sha256": "5624c25eeb1eaab328f436a04330c937854dc97bdeb3f4b62bc1daebc8fb4527",
+      "bytes": 7671
+    }
+  ],
+  "outputs": [
+    {
+      "path": "frost-husk-review.png",
+      "sha256": "e70d3b6a02560a4d73efaf01bab0885c2b2e4fc1294ee3f33684422dd130b839",
+      "bytes": 38391
+    }
+  ],
+  "tool": {
+    "name": "pixel_qa.py",
+    "version": "1.0.2"
+  },
+  "frames": [
+    {
+      "file": "frost-husk/base/frames/idle-a.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 498,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 7,
+      "orphans": 23,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        4,
+        3,
+        29,
+        30
+      ]
+    },
+    {
+      "file": "frost-husk/base/frames/idle-b.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 513,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 7,
+      "orphans": 22,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        4,
+        2,
+        29,
+        30
+      ]
+    },
+    {
+      "file": "frost-husk/base/frames/lunge-windup.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 440,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 7,
+      "orphans": 12,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        1,
+        5,
+        24,
+        30
+      ]
+    },
+    {
+      "file": "frost-husk/base/frames/lunge-strike.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 471,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 8,
+      "orphans": 14,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        7,
+        4,
+        31,
+        30
+      ]
+    },
+    {
+      "file": "frost-husk/base/frames/shatter-a.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 448,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 5,
+      "orphans": 26,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        5,
+        5,
+        30,
+        30
+      ]
+    },
+    {
+      "file": "frost-husk/base/frames/shatter-b.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 288,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 5,
+      "orphans": 53,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        1,
+        3,
+        31,
+        31
+      ]
+    }
+  ],
+  "palette": {
+    "file": "../../forge-specs/frost-husk.pixelspec.json",
+    "variant": null
+  }
+}

@@ -1,0 +1,383 @@
+{
+  "status": "pass",
+  "method": "pixel_qa.py: every input PNG is loaded as 8-bit RGBA and measured with codeart_core.qa_pixels (alpha census, exact palette lookup, 4-neighbour outline gaps and L-corners against codeart_core.QA_PIXEL_GATES); optional codeart_core.detect_grid, an anchor bounds check and forge_core.seam_report on the frame loop; each check is valued at the worst frame",
+  "notProven": [
+    "Readability, silhouette and appeal at game scale; look at the review sheet.",
+    "Motion quality, timing and spacing; the onion row and loop seam only flag symptoms.",
+    "That the frames share a registered root; the anchor is only checked to lie inside each canvas.",
+    "Outline continuity and L-corners: no --outline colour was given."
+  ],
+  "checks": [
+    {
+      "id": "partial_alpha",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0
+    },
+    {
+      "id": "off_palette",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0
+    },
+    {
+      "id": "outline_gaps",
+      "status": "skipped",
+      "value": null,
+      "threshold": 0
+    },
+    {
+      "id": "l_corners",
+      "status": "skipped",
+      "value": null,
+      "threshold": 10
+    },
+    {
+      "id": "same_size",
+      "status": "pass",
+      "value": [
+        [
+          32,
+          32
+        ]
+      ],
+      "threshold": "one canvas size"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "story-props/base/frames/everlamp.png",
+      "sha256": "91e5b8d4551a0d964aa69ac147c73cdbcf1a57c580e8ce4727a43932a9973cad",
+      "bytes": 349
+    },
+    {
+      "path": "story-props/base/frames/relic-niche.png",
+      "sha256": "83fb7605152b1e5eb469d24c9e5103b3c25f727df44af79b5a7bcc39707302b8",
+      "bytes": 305
+    },
+    {
+      "path": "story-props/base/frames/tool-locker.png",
+      "sha256": "9f4703be42fb533443e1be2e76066b50021033ac895a0a658585514f373ecd15",
+      "bytes": 212
+    },
+    {
+      "path": "story-props/base/frames/map-cabinet.png",
+      "sha256": "301fa044dca60c8202b3a0b1432718d4e07beeab025873297b0e3eb98154cf6e",
+      "bytes": 274
+    },
+    {
+      "path": "story-props/base/frames/purge-plate.png",
+      "sha256": "9b25ee7a652f1934a70736719cb96664da7c4b207d9f3049182a5d61c23013b0",
+      "bytes": 238
+    },
+    {
+      "path": "story-props/base/frames/steam-vent.png",
+      "sha256": "56e7b944016fd594737b776159a55544a2fb7c31d14f70a1a5383fdfc15b83aa",
+      "bytes": 369
+    },
+    {
+      "path": "story-props/base/frames/pipe-bridge.png",
+      "sha256": "3f948b131c237b3165ba099684b1bf8006da9ce397b429269bc624da556ab429",
+      "bytes": 264
+    },
+    {
+      "path": "story-props/base/frames/gate-bell.png",
+      "sha256": "a7ddfd0c03fb22bde1ea90ac233f28ce6eedd3ac96dbb532dabf1e1e173d15f2",
+      "bytes": 321
+    },
+    {
+      "path": "story-props/base/frames/stone-tablet.png",
+      "sha256": "2f76a18a88f8adbe44b1bdac15f9643bbb52e9a8e8574856f5b1a1259b4ad5cf",
+      "bytes": 299
+    },
+    {
+      "path": "story-props/base/frames/chain-shutter.png",
+      "sha256": "37151e5fa2153a9bf6690f74a951bec1215968a14833b301241130b00f2eb555",
+      "bytes": 422
+    },
+    {
+      "path": "story-props/base/frames/outer-lever.png",
+      "sha256": "5d05dcedbe85149c2f19a24d4df6745a394c1967136e8b1baa73907316e76591",
+      "bytes": 512
+    },
+    {
+      "path": "story-props/base/frames/main-lever-brace.png",
+      "sha256": "0245cbccc4efa507f648746fb6ed02418d265912a57ca8edd362ac172f3f64ca",
+      "bytes": 410
+    },
+    {
+      "path": "../../forge-specs/story-props.pixelspec.json",
+      "sha256": "ebfe8fa491bc3c42296a7a4fa30bbe20cf5b94bafaf3075d94b27f2b83ca498d",
+      "bytes": 14568
+    }
+  ],
+  "outputs": [
+    {
+      "path": "story-props-review.png",
+      "sha256": "c79e8451fd4693152d5971626c0c76b19412928eaca2bb694e1b0f00ee681fde",
+      "bytes": 60964
+    }
+  ],
+  "tool": {
+    "name": "pixel_qa.py",
+    "version": "1.0.2"
+  },
+  "frames": [
+    {
+      "file": "story-props/base/frames/everlamp.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 423,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 6,
+      "orphans": 0,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        3,
+        2,
+        25,
+        31
+      ]
+    },
+    {
+      "file": "story-props/base/frames/relic-niche.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 653,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 9,
+      "orphans": 2,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        4,
+        3,
+        29,
+        31
+      ]
+    },
+    {
+      "file": "story-props/base/frames/tool-locker.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 556,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 4,
+      "orphans": 0,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        6,
+        3,
+        26,
+        31
+      ]
+    },
+    {
+      "file": "story-props/base/frames/map-cabinet.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 555,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 8,
+      "orphans": 0,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        5,
+        2,
+        28,
+        30
+      ]
+    },
+    {
+      "file": "story-props/base/frames/purge-plate.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 316,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 5,
+      "orphans": 4,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        3,
+        14,
+        29,
+        30
+      ]
+    },
+    {
+      "file": "story-props/base/frames/steam-vent.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 371,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 6,
+      "orphans": 14,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        5,
+        6,
+        28,
+        29
+      ]
+    },
+    {
+      "file": "story-props/base/frames/pipe-bridge.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 400,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 6,
+      "orphans": 0,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        2,
+        8,
+        30,
+        25
+      ]
+    },
+    {
+      "file": "story-props/base/frames/gate-bell.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 542,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 6,
+      "orphans": 1,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        2,
+        4,
+        30,
+        31
+      ]
+    },
+    {
+      "file": "story-props/base/frames/stone-tablet.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 646,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 6,
+      "orphans": 0,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        4,
+        2,
+        28,
+        31
+      ]
+    },
+    {
+      "file": "story-props/base/frames/chain-shutter.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 605,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 5,
+      "orphans": 29,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        4,
+        3,
+        28,
+        31
+      ]
+    },
+    {
+      "file": "story-props/base/frames/outer-lever.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 397,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 7,
+      "orphans": 19,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        5,
+        1,
+        31,
+        31
+      ]
+    },
+    {
+      "file": "story-props/base/frames/main-lever-brace.png",
+      "size": [
+        32,
+        32
+      ],
+      "source_mode": "RGBA",
+      "visible": 455,
+      "partial_alpha": 0,
+      "off_palette": 0,
+      "colors": 7,
+      "orphans": 18,
+      "l_corners": null,
+      "outline_gaps": null,
+      "bbox": [
+        4,
+        2,
+        31,
+        31
+      ]
+    }
+  ],
+  "palette": {
+    "file": "../../forge-specs/story-props.pixelspec.json",
+    "variant": null
+  }
+}

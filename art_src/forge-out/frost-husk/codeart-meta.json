@@ -1,0 +1,321 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "5624c25eeb1eaab328f436a04330c937854dc97bdeb3f4b62bc1daebc8fb4527",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#16212a",
+      "K": "#2a3942",
+      "s": "#5c6b6d",
+      "S": "#87968f",
+      "m": "#6c9c63",
+      "M": "#9fd089",
+      "c": "#355e63",
+      "C": "#4e8d87",
+      "o": "#b88335",
+      "O": "#f0be62",
+      "y": "#ffe6a3",
+      "w": "#eef2f5",
+      "W": "#c9d4d8",
+      "i": "#5d639c",
+      "I": "#3f4475",
+      "r": "#e8874f",
+      "R": "#f5b942",
+      "e": "#8fe6cc",
+      "E": "#3f8f88",
+      "b": "#6e4a33",
+      "d": "#b8453e",
+      "D": "#ff8c42",
+      "u": "#9ec7d6",
+      "U": "#5e8ea6",
+      "f": "#6b7f96",
+      "F": "#46586b"
+    },
+    "variants": {}
+  },
+  "outputs": [
+    {
+      "path": "base/frames/idle-a.png",
+      "sha256": "b86bd421fca02492b7a4269387a96d49d720e26875f22bcf8fa2c080cdad4337",
+      "bytes": 567
+    },
+    {
+      "path": "base/frames/idle-b.png",
+      "sha256": "74ae03eeab756fb283eb878e0eeb52566bb02d2f74d91eb7748a4a698cc2afc4",
+      "bytes": 569
+    },
+    {
+      "path": "base/frames/lunge-windup.png",
+      "sha256": "c4e685b064e72d0f6cfac6f6a730d98b56a5039dbad4e1e8fd47e51bba1c0868",
+      "bytes": 548
+    },
+    {
+      "path": "base/frames/lunge-strike.png",
+      "sha256": "ac333469ac89385a54a1f5536fa1edd08d7f9a33592b1617674c5ed75f42f026",
+      "bytes": 583
+    },
+    {
+      "path": "base/frames/shatter-a.png",
+      "sha256": "2def9a25a4929ac91aacb600990d3456700e887862bc0ca4f6f8f1106c490477",
+      "bytes": 420
+    },
+    {
+      "path": "base/frames/shatter-b.png",
+      "sha256": "f03df846b3b202da4bb5ac69bde118dbe8480317dde3be5b77d6f4bf4465e9ac",
+      "bytes": 396
+    },
+    {
+      "path": "preview-x5.png",
+      "sha256": "bf4d2a6e3a0541a069f2117bb71330e3c63b2af8b308210dcb5b56370b9bbc1e",
+      "bytes": 3152
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 5,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../forge-specs/frost-husk.pixelspec.json",
+        "sha256": "5624c25eeb1eaab328f436a04330c937854dc97bdeb3f4b62bc1daebc8fb4527",
+        "bytes": 7671
+      }
+    ],
+    "outputs": [
+      {
+        "path": "base/frames/idle-a.png",
+        "sha256": "b86bd421fca02492b7a4269387a96d49d720e26875f22bcf8fa2c080cdad4337",
+        "bytes": 567
+      },
+      {
+        "path": "base/frames/idle-b.png",
+        "sha256": "74ae03eeab756fb283eb878e0eeb52566bb02d2f74d91eb7748a4a698cc2afc4",
+        "bytes": 569
+      },
+      {
+        "path": "base/frames/lunge-windup.png",
+        "sha256": "c4e685b064e72d0f6cfac6f6a730d98b56a5039dbad4e1e8fd47e51bba1c0868",
+        "bytes": 548
+      },
+      {
+        "path": "base/frames/lunge-strike.png",
+        "sha256": "ac333469ac89385a54a1f5536fa1edd08d7f9a33592b1617674c5ed75f42f026",
+        "bytes": 583
+      },
+      {
+        "path": "base/frames/shatter-a.png",
+        "sha256": "2def9a25a4929ac91aacb600990d3456700e887862bc0ca4f6f8f1106c490477",
+        "bytes": 420
+      },
+      {
+        "path": "base/frames/shatter-b.png",
+        "sha256": "f03df846b3b202da4bb5ac69bde118dbe8480317dde3be5b77d6f4bf4465e9ac",
+        "bytes": 396
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "1.0.2"
+    },
+    "frames": [
+      {
+        "file": "base/frames/idle-a.png",
+        "variant": "base",
+        "frame": "idle-a",
+        "visible": 498,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 23,
+        "l_corners": 1,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          3,
+          29,
+          30
+        ]
+      },
+      {
+        "file": "base/frames/idle-b.png",
+        "variant": "base",
+        "frame": "idle-b",
+        "visible": 513,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 22,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          2,
+          29,
+          30
+        ]
+      },
+      {
+        "file": "base/frames/lunge-windup.png",
+        "variant": "base",
+        "frame": "lunge-windup",
+        "visible": 440,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 12,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          1,
+          5,
+          24,
+          30
+        ]
+      },
+      {
+        "file": "base/frames/lunge-strike.png",
+        "variant": "base",
+        "frame": "lunge-strike",
+        "visible": 471,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 14,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          7,
+          4,
+          31,
+          30
+        ]
+      },
+      {
+        "file": "base/frames/shatter-a.png",
+        "variant": "base",
+        "frame": "shatter-a",
+        "visible": 448,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 26,
+        "l_corners": 5,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          5,
+          30,
+          30
+        ]
+      },
+      {
+        "file": "base/frames/shatter-b.png",
+        "variant": "base",
+        "frame": "shatter-b",
+        "visible": 288,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 53,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          1,
+          3,
+          31,
+          31
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "frost-husk",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      32,
+      32
+    ],
+    "anchor_px": [
+      16,
+      31
+    ],
+    "outline": "solid",
+    "variants": {
+      "base": "base"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "idle-a",
+        "file": "frames/idle-a.png"
+      },
+      {
+        "index": 1,
+        "name": "idle-b",
+        "file": "frames/idle-b.png"
+      },
+      {
+        "index": 2,
+        "name": "lunge-windup",
+        "file": "frames/lunge-windup.png"
+      },
+      {
+        "index": 3,
+        "name": "lunge-strike",
+        "file": "frames/lunge-strike.png"
+      },
+      {
+        "index": 4,
+        "name": "shatter-a",
+        "file": "frames/shatter-a.png"
+      },
+      {
+        "index": 5,
+        "name": "shatter-b",
+        "file": "frames/shatter-b.png"
+      }
+    ],
+    "preview": {
+      "file": "preview-x5.png",
+      "scale": 5,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

@@ -10,7 +10,8 @@
 npm install
 npm run dev          # 打开 http://localhost:5173（游戏）；editor.html 是地图编辑器
 npm run build        # 生产构建（输出到 dist/，可直接丢到任意静态服务器）
-npm run check:maps   # 校验所有地图：结构（必须全过）+ 可通关性仿真（参考）
+npm run check:maps   # 校验所有地图：结构校验 + bot 零死亡可通关性仿真（均为硬门禁）
+npm run check:story  # 剧情战役专项门禁：12 关/2C/6币、关键物触发带割集、文案长度、商店守恒
 npm run check:physics # physics-engine 接入回归（落地/跳跃/单向平台/冲刺）
 npm run check:routes # 路线可达集夹具（坑宽/台阶/低重力/代表路线/240×32）
 npm run check:metrics # 指标回归：高差/冲刺坑/平段/路线覆盖率（CI 硬性闸门）
@@ -21,7 +22,7 @@ npm run gen:map      # 自动生成一张地图（难度 0.5，见下文「自�
 
 调试单关：`http://localhost:5173/?level=2`（N 从 1 开始，`?level=2` 即第 2 关）
 
-主菜单还有两个入口：**无限模式**（自动生成随机地图连续游玩，难度随通关数递增）与**地图编辑器**（跳转 `editor.html`，编辑器内可一键返回游戏）。内置 **8 张主题关卡**，支持主菜单/设置页一键 **中/英切换**、Web Audio 程序合成 **BGM 与音效**。
+主菜单还有**灯志**（关卡回声 + 信物与图鉴）、**灯器小铺**（残影染色与纪念摆件）、**无限模式**（自动生成随机地图连续游玩）与**地图编辑器**（`editor.html`）。内置 **12 张暮色苔岩剧情关卡**（锁死黄昏三年·母灯只剩七夜油的完整战役，故事文档见 [`docs/storyline.md`](docs/storyline.md)），支持画布外剧情字幕横条（设置页可开关）、通关结算 E 故事与终章后记、**中/英切换**与 Web Audio 程序合成 **BGM/音效**。
 
 ## 操作
 
@@ -289,7 +290,7 @@ src/
 | `src/scenes/LevelWorld.ts` | ★ 共享关卡世界（`GameScene` / 编辑器试玩共用）：持有 `GridPhysics` 世界与 `Platformer`，负责碰撞网格搭建、实体机关判定、死亡/通关流程 |
 
 - 速度用引擎默认的 px/s 单位；`GRAVITY=1600` → `createWorld({ gravityPx: 1600 })`；步长固定 60Hz（帧间隔 ms 进 `Platformer.step` 的累加器）
-- `npm run check:maps` 的 bot 仿真、编辑器的可通关性仿真、`LevelWorld`（GameScene 与编辑器试玩共用）与 `simulate.ts` 用同一份新 `Platformer` + `GridPhysics`；8 张关仍全部 0 死亡通关
+- `npm run check:maps` 的 bot 仿真、编辑器的可通关性仿真、`LevelWorld`（GameScene 与编辑器试玩共用）与 `simulate.ts` 用同一份新 `Platformer` + `GridPhysics`；12 张内置剧情图全部 0 死亡通关
 - bot 的 lookahead 以前用 `Object.create` 克隆角色；Matter 刚体不能共享，改成同世界内 `snapshot()/restore()` 回溯
 - **CCD 说明**：`physics-engine` 的 `antiTunneling` 扫掠会把「每步主动写速度顶墙」的正常接触误判成穿透并回退位置（贴墙起跳会被钉住）。本游戏在 `grid-physics.ts` 中把它关闭（`antiTunneling: false`，原因写在注释里）；上限速度 720px/s = 12px/步 < 16px 瓦片，60Hz 原生求解足够。引擎的 isGrounded / contacts / raycast / 固定步管线等仍在使用
 - 移动平台 M/m 还是游戏层的单向载人判定（`updateMovers`，不进刚体碰撞），行为与之前一致
@@ -302,10 +303,12 @@ src/
 
 - **无限模式**：主菜单一键进入，自动生成随机地图连续游玩——难度随通关数递增（0.30 起每关 +0.05 封顶 1.0）、主题随机、通关结算累计死亡与金币、死亡重开本图、不写存档
 - **主页编辑器入口**：主菜单「地图编辑器」按钮直达 `editor.html`，编辑器左上角「← 返回游戏」回主页
-- 8 张自带关卡（教学起步 → 深坑尖刺 → 天空之塔 → 熔岩弹跳 → 移动浮岛 → 冲刺峡谷 → 洞穴寻宝 → **壁跃堡垒** `wall-citadel`）
+- **12 张剧情内置关卡**（替换原 8 张试验图，世界观统一为暮色苔岩锁死黄昏）：苔林外驿 → 断拱深坑 → 冷窟热息 → 望霞断塔 → 磁轨浮岛 → 风吼峡道 → 蚀铁深窟 → 壁跃门闩 → 三炉铸坊 → 霜风悬廊 → 登日长阶 → 潮律之门（全部 2 灯柱 + 6 安全金币 + 固定平台主路 bot 零死亡）
+- **剧情系统**：`src/core/story-data.ts` 按 `meta.id` 挂载中英 S/C/E 文本；画布外 46px 固定槽字幕横条（`src/ui/story-bar.ts` 两态队列状态机，点 C 播回声铜芯旧录音，实时对话在 S/E 常亮灯）；结算页展示 E 门径纪事，第 12 关连续展示「潮起」「灯路未尽」两段后记；关键物与排压铜盘使用封闭走廊全断面触发带（几何与图割集双重保证不可绕行）
+- **灯志与灯器小铺**：`journalEchoIds` 唯一控制灯柱回响解锁（通关自动补全开放查阅）；图鉴含 7 条中英词条与带动态预览的霜偶像素图鉴；固定金币池 72 枚（首拾入 `walletCoins`，加载时按 `max(0, 已捡唯一币 − 已购价)` 守恒重算），商店总价 48 币（3 款残影染色各 12 + 3 款橱窗摆件各 4），皮肤只改冲刺残影与星火色、不改面具/披风/围巾；结局无金币门槛
 - **程序化音频**：Web Audio 实时合成 13 种动作/机关/UI 音效 + 主菜单与三主题关卡 4 轨 chiptune 循环 BGM（无外部音频文件，纯静态部署可用）；首次用户交互解锁音频，音频失败不阻断玩法；开关关闭即对应总线静音
-- **中 / 英多语言**：主菜单、选关、无限选单、设置、HUD、暂停与结算实时切换（关卡名/提示取 `nameEn`/`hintEn` 并回退中文），语言选择与音量持久化到 `pixel_parkour_settings_v1`
-- **P2 预留契约**（`src/core/p2-contracts.ts` + `LevelSave.starEval?`）：星级评价、无限成绩、皮肤解锁与移动平台仿真适配**仅预留类型与数据槽位，未实现完整功能**（遵循 PRD 分期边界）
+- **中 / 英多语言**：主菜单、选关、无限选单、设置、HUD、暂停、结算、灯志与小铺实时切换（关卡名/提示取 `nameEn`/`hintEn` 并回退中文，hint 内 `{jump}/{dash}/{down}` 按 `prettyKey` 展开），语言、音量与「剧情字幕」开关持久化到 `pixel_parkour_settings_v1`
+- **P2 契约落地与边界**：`StarCriteria`/`starEval` 已实现为纯荣誉章「疾风/拾穗/不折」展示，`PlayerSkinDefinition`/`SkinWalletState` 钱包与残影皮肤已实装；无限成绩榜与移动平台仿真适配仍为预留接口（`src/core/p2-contracts.ts`）
 - **自动地图生成器**（`scripts/gen-map.mjs`）：构造式生成保证理论可通关，支持尖刺、难度系数控制冗余、批量生成、种子复现
 - **图形化地图编辑器**（`editor.html`）：可视化画图（15 个瓦片按钮 / 拖拽连画 / 平移缩放 / 撤销）、内嵌真实物理试玩、实时结构校验 + 可通关性仿真（与 `check:maps` 同一套 `src/core/` 逻辑）、三选一保存（写入项目 / 下载 .ts / 复制内容）
 - 跑酷手感：二段跳 / 冲刺 / 蹬墙跳 / 土狼时间 / 跳跃缓冲 / 可变跳高

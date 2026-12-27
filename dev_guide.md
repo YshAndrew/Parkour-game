@@ -52,10 +52,10 @@ npm run gen:map       # CLI 自动生成一张地图（选项见 §5.6）
 | 物理引擎 | 交接1/4 写「自研 AABB 物理 `platformer.ts`」 | 已换 **physics-engine（Matter.js）**，封装在 `grid-physics.ts` + `physics-player.ts`，2026-12-18 `00a6dcb v1.0.0` 正式发布 |
 | 共享关卡逻辑位置 | 旧 §9 写 `GameScene.ts` 与 `play-scene.ts` 各自实现 `updateMovers` / `isSolid` | PR #2 起抽取为 **`src/scenes/LevelWorld.ts`**（持有 `GridPhysics` + `Platformer`、机关、移动平台、死亡通关），两个场景是薄壳 |
 | `?level=N` 起始序号 | 旧合并版 §0 写「N 从 0 开始」 | **1-based**：`?level=2` = 第 2 关；代码内 `startLevel(index)` 才是 0-based |
-| 菜单按钮数量 | 交接1 写「主菜单 4 按钮」 | 主菜单 **5 按钮**：开始游戏 / 无限模式 / 选关 / 设置 / 地图编辑器（`src/ui/ui.ts`） |
+| 菜单按钮数量 | 交接1 写「主菜单 4 按钮」、旧表写「5 按钮」 | 主菜单 **7 按钮**：开始游戏 / 无限模式 / 选关 / 灯志 / 灯器小铺 / 设置 / 地图编辑器（`src/ui/ui.ts`） |
 | 二段跳手感 | 部分文档默认开局有二段跳（换算「二段跳≈5 格」） | **设置页 `doubleJump` 默认 `false`**：默认空中无额外跳跃；开启后才 1 次空中跳。「二段跳≈5 格」仅为开启后的能力参考（`physics-player.ts` 的 `maxAirJumps`） |
 | 移动平台在仿真中的处理 | 交接4 / README 旧版写「按停在中心位置的静态实体处理」；合并版 §3.3 又写「仿真按静态实体」 | **`simulate.ts` 的 `GridPhysics` 只传 `c==='#'`（实心）和 `c==='='`（单向），移动平台 `M`/`m` 完全不参与仿真碰撞**。主线必须由固定平台保证可通关，移动平台只作可选路线 |
-| 07 关 simulate 结果 | 多处写「07 尖刺图 simulate 必红、exit 1」 | **2026-12-27 实测 01～08 八张全部到达终点且死亡=0**。政策仍不变：结构校验是硬门禁，bot 零死亡不是通过标准 |
+| 内置地图 simulate 门禁 | 历史文档对旧 8 图门禁政策描述反复 | **现行硬规则（`scripts/simulate.mjs`）**：所有内置地图 `validateGrid` 通过 且 `simulateGrid` `reached=true && deaths=0` 均为硬门禁；当前 12 张剧情图全部满足（另有 `scripts/check-story.mjs` 检查触发带割集等） |
 | `ci.yml` / `CONTRIBUTING.md` | 交接1/2/合并版写「尚未 git add、未跟踪」 | **均已纳入 git 跟踪**（`git ls-files` 可见） |
 | `dist/` 是否被 git 跟踪 | 旧文一边写 `.gitignore` 忽略 dist、一边写 dist 全量被跟踪 | 两者半对半错：`.gitignore` 有 `dist/`，但 **git 索引里仍残留 4 个早期被跟踪的 `dist` 文件**。见 §11 |
 | 角色视觉与动画 | 合并版末尾写「角色没有逐帧动画，像素方块+变色，改 `buildPlayer`」 | **已全面替换为「暮色苔岩遗迹」**：`hero-sheet.png` 9 帧序列精灵 + `LevelWorld.updateVisualOnly` 动画状态机 + 三主题视差背景/瓦片图集/粒子（§10） |
@@ -81,17 +81,33 @@ npm run gen:map       # CLI 自动生成一张地图（选项见 §5.6）
 | Web Audio 合成音效与循环 BGM | `src/core/audio.ts`（接入 `LevelWorld` / `GameScene` / `PlayScene` / `main.ts`） | ✅ 2026-12-27 合并并实测 |
 | 中 / 英实时切换（主菜单/选关/无限/设置/HUD/暂停/结算） | `src/core/i18n.ts` + `src/ui/ui.ts` + `src/main.ts` | ✅ 2026-12-27 合并并实测 |
 | 顿帧 hitstop + 物理帧事件 + 弹跳/加速动态表现 | `physics-player.ts`（`events`）、`config.ts`（`FEEL`）、`LevelWorld.ts` | ✅ 不改 `PLAYER` 参数 |
-| P2 四项预留接口与数据槽位 | `src/core/p2-contracts.ts`、`save-data.ts` 的 `starEval?` | ✅ 仅接口，未实现业务 |
+| P2 接口：星级荣誉章与皮肤钱包已实装，成绩榜/移动仿真仍预留 | `src/core/p2-contracts.ts`、`story-shop.ts`、`save-data.ts` | ✅ 部分落地（结局无门槛） |
 | 键位 Celeste 化（C 跳、X 冲刺） | `src/core/controls.ts` | ✅ 用户点名硬约束 |
 | 物理引擎切换（physics-engine） | `physics-engine/`、`src/core/grid-physics.ts`、`src/core/physics-player.ts` | ✅ v1.0.0 已发布 |
 | PR 协作 CI + 投稿指南 | `.github/workflows/ci.yml` + `CONTRIBUTING.md` | ✅ 已 git 跟踪 |
 | AI 地图技能 | 项目内 `parkour-map-maker.SKILL/` + 本机 `.user_skills/parkour-map-maker/` | ✅ |
 | GitHub Pages 部署 | `.github/workflows/static.yml`（build 后上传 `dist/`） | ✅ 已生效 |
 
-**当前 8 张内置地图**（尺寸与主题已核对 2026-12-27 `check:maps` 结果；01～08 均已补英文 `nameEn`/`hintEn`，06 主题保持 `forest` 未采用 zip 的 `sky`）：
+**当前 12 张内置剧情地图**（2026-12-27 起替换旧 8 张试验图；旧 8 图属于前期机制试验，不带入世界观。每关恰 2 盏 C、6 枚安全币；结构校验、路线覆盖率 ≥75% 与 bot 零死亡全过）：
 
-| 文件 | `meta.id` | 关卡名 | 尺寸（行×列） | 核心机关 | `theme` | simulate 实测 |
+| 文件 | `meta.id` | 关卡名 | 尺寸（行×列） | 核心机关与剧情锚点 | `theme` | simulate 实测 |
 | --- | --- | --- | --- | --- | --- | --- |
+| `01-moss-outpost.ts` | `moss-outpost` | 第一关：苔林外驿 | 18×88 | 稀疏尖刺跑跳、2C、12 格平地起点 | `forest` | 到达=true，死亡=0，覆盖 100.0% |
+| `02-broken-arches.ts` | `broken-arches` | 第二关：断拱深坑 | 18×96 | 单向板 `=`、浅沟冲刺、断桥刻字碑 | `forest` | 到达=true，死亡=0，覆盖 90.7% |
+| `03-cold-moss-vein.ts` | `cold-moss-vein` | 第三关：冷窟热息 | 20×96 | 岩浆 `~`、弹跳板 `B`、刻刀石龛必经走廊 | `cave` | 到达=true，死亡=0，覆盖 100.0% |
+| `04-sky-spire-gate.ts` | `sky-spire-gate` | 第四关：望霞断塔 | 28×88 | 宽台斜梯攀升、铜链铁闸主景、支撑石柱 | `sky` | 到达=true，死亡=0，覆盖 91.3% |
+| `05-ore-drift-isles.ts` | `ore-drift-isles` | 第五关：磁轨浮岛 | 20×100 | 固定宽台浮岛、铜哨铁柜必经走廊、M/m 高支线 | `sky` | 到达=true，死亡=0，覆盖 94.3% |
+| `06-gale-canyon.ts` | `gale-canyon` | 第六关：风吼峡道 | 20×104 | 加速带 `>` 接冲刺沟（浅沟底） | `forest` | 到达=true，死亡=0，覆盖 100.0% |
+| `07-rusted-quench-works.ts` | `rusted-quench-works` | 第七关：蚀铁深窟 | 18×96 | 1~3 格尖刺短跳 + ≥7 格宽踏台 | `cave` | 到达=true，死亡=0，覆盖 100.0% |
+| `08-bolt-citadel.ts` | `bolt-citadel` | 第八关：壁跃门闩 | 22×94 | 风动图柜必经走廊、铁闸宽台绕路、泄压撑爪摆件 | `cave` | 到达=true，死亡=0，覆盖 100.0% |
+| `09-three-furnace-foundry.ts` | `three-furnace-foundry` | 第九关：三炉铸坊 | 20×124 | 三座封闭炉区、排压铜盘三处必经触发带 | `cave` | 到达=true，死亡=0，覆盖 90.9% |
+| `10-frostwind-viaduct.ts` | `frostwind-viaduct` | 第十关：霜风悬廊 | 20×110 | 无风方案：地面加速带 + 浅沟冲刺 | `sky` | 到达=true，死亡=0，覆盖 100.0% |
+| `11-sunward-ascent.ts` | `sunward-ascent` | 第十一关：登日长阶 | 30×88 | 大型垂直宽台长阶与歇脚台、外环露台 E 常亮灯 | `sky` | 到达=true，死亡=0，覆盖 79.6% |
+| `12-tide-of-dawn-gate.ts` | `tide-of-dawn-gate` | 第十二关：潮律之门 | 20×108 | 冲刺沟 + 弹跳支线 + ≥12 格跑道进闸楼（外环传动杆+三铃） | `sky` | 到达=true，死亡=0，覆盖 92.0% |
+
+完整剧情、世界观、全部 S/C/E 实装文案与后记见 [`docs/storyline.md`](docs/storyline.md)。
+
+--- | --- | --- | --- | --- | --- | --- |
 | `01-tutorial.ts` | `tutorial` | 第一关：起步 | 16×64 | 基础跑跳、尖刺 | `forest` | 到达=true，死亡=0 |
 | `02-oneway-and-gaps.ts` | `oneway-and-gaps` | 第二关：深坑与尖刺 | 16×68 | 单向平台 `=`、深坑 | `forest` | 到达=true，死亡=0 |
 | `03-sky-tower.ts` | `sky-tower` | 第三关：天空之塔 | 26×48 | 垂直爬升、平台 | `sky` | 到达=true，死亡=0 |
@@ -602,7 +618,7 @@ npm run check
 
 | 想做什么 | 改哪里 |
 | --- | --- |
-| 加一张图 | `src/levels/maps/NN-xxx.ts`（照抄 `01-tutorial.ts` 或 07，`meta` 加 `theme: 'forest'/'cave'/'sky'`）→ 自动注册 → `npm run check:maps`；也可用编辑器画或 `parkour-map-maker` 技能 |
+| 加一张图 | `src/levels/maps/NN-xxx.ts`（参照 `01-moss-outpost.ts`，`meta` 加 `theme: 'forest'/'cave'/'sky'`）→ 自动注册 → `npm run check:maps`；也可用编辑器画或 `parkour-map-maker` 技能 |
 | 调冲刺/跳跃手感参数 | `src/core/config.ts` 的 `PLAYER`（速度/时间/倍率）；冲刺状态逻辑在 `src/core/physics-player.ts` 的 `startDash`/`stepDash`（旧 AABB 同名文件不在运行时链路） |
 | 改角色动画/残影/粒子/死亡表现 | `src/scenes/LevelWorld.ts` 的 `updateVisualOnly`、`kill`、`checkPickups` 附近视觉逻辑；帧动画注册在 `src/render/levelArt.ts` 的 `ensureHeroAnims` |
 | 改瓦片外观/主题背景色/视差系数 | `src/render/levelArt.ts`（`THEME_ART`、`ParallaxBackdrop`、`bakeLevelTiles`）+ 重跑 `build_world_assets.py`；图集帧名变了需同步 `bakeLevelTiles`/`LevelWorld` |
@@ -1106,3 +1122,37 @@ npm run check
   - 新建：`src/render/levelArt.ts`；`public/assets/art/`（hero-sheet、world-atlas 两文件、6 张背景）；`art_src/`（美术源图、中间像素产物、可复现脚本、`verify/` 验收截图）；`.forge/doctor.json`（技能能力检查记录）。
   - 修改：`src/scenes/LevelWorld.ts`（在原共享物理/机关逻辑上替换视觉层，加 `LevelWorldOptions` 第 3 参、`updateVisualOnly`、粒子/残影/灯柱/传送门视觉，不改 `step` 手感）、`src/scenes/GameScene.ts`（`preload` + 烘焙/视差/相机接入 + 去重死亡粒子与 shake）、`src/scenes/BootScene.ts`（预载与 `#14222c` 底色）、`src/editor/play-scene.ts`（同样接入视觉层与 `theme` init）、`src/editor/editor-main.ts`（`goPlay` 传 theme + 工具色板）、`src/editor/editor-scene.ts` / `editor.css` / `tile-painter.ts`（暮色色板）、`src/style.css`（全量换肤）、`src/ui/ui.ts`（主题色条与徽章色）、`index.html`（favicon）、`src/core/map-format.ts`（`theme` 注释）、`src/main.ts`（`backgroundColor: '#14222c'`）、`src/levels/maps/01~06.ts`（只加 `theme` 字段）、`README.md`（视觉与动画章节 + 修正移动平台仿真口径）。
 - **验证方式**：`npm run check` 全绿（见 §12.1）；浏览器用 §12.3 的 `mainExec` + 分批让出泵帧在正式游戏深链/切关与编辑器页分别验收：森林首屏（`01-title-world.png`）、跳跃（`anim-jump.png`）、冲刺低身与残影（`anim-dash.png`）、天空（`theme-sky.png`）、洞穴（`theme-cave.png`）、死亡星芒碎片（`theme-death.png`）、传送门（`portal-close.png`）、选关 UI（`level-select-ui.png`）、编辑器试玩（`editor-play.png`，`PlayScene.status=5`、`world.theme='cave'`、`playerSprite.texture.key='art:hero'`）。修复 `preloadArt` 排队去重后，编辑器初始网格（`EditorScene.status=5`、`children=40`）→ 选 `cave` → 点试玩全流程控制台 `tab.dev.logs({levels:['error']})` 为空数组（0 条 `Texture key already in use`）。
+
+
+---
+
+## 附录 D：锁死黄昏剧情战役、Forge 素材扩充与灯志小铺（2026-12-27）
+
+### D.1 故事线创作与评审过程留档
+- 按需求共完成 **7 轮**故事创作与独立子代理盲评（每轮 3 名互不继承记忆、互不可见的新子代理；下发文本只放中性文件名 `storyline-review-input.md`，不含任何版本标识；评审记录与版本号只存工作区内部 `review-log.md`）。前 7 轮综合总分：78/58/73 → 76/81/82 → 80/80/80 → 83/87/78 → 85/87/78 → 86/86/81 → 77/57/62。
+- 第 7 轮结束后用户指示「这轮结束就进入下一环节」，故在第 7 轮收束故事迭代进入制作。定稿前把第 7 轮指出的硬伤一次性修进唯一真源：E1「第一次回燧的话」+ 火种点 C 实装、E7 远程位置/取图主语统一、E6 命债正面认账与多耗 2 夜油的「正路当夜直达 vs 绕路多两夜」算术基准、E8 风动铜管自动送母图（不依赖中途停步）、E9 补入藜的公灯谈判条件、高潮改由标准轨分段棘爪防坠 + 燧压杆分担、字幕伪代码真类方法与唯一 `startNext()` 入口、钱包守恒与皮肤只改残影。定稿统一由 `art_src/story/story-content.cjs` 同源生成 `src/core/story-data.ts` 与 `docs/storyline.md`。
+
+### D.2 agent-sprite-forge 安装与素材扩充
+- 本地 `agent-sprite-forge` 五个平级技能（`codeart2d`、`generate2dsprite`、`generate2dmap`、`generate2dmedia`、`video2dsprite`）已完整复制安装到 WorkBuddy 用户技能目录 `C:\Users\Andrew\.workbuddy\skills\`（平级目录结构保证脚本间 `../generate2dmedia/...` 相对调用成立）。因未配置外部绘图 API Key 且不消耗宿主 ImageGen 额度，图像生成采用官方本地像素管线（`codeart2d` PixelSpec → `render_pixelspec.py` → `pixel_qa.py --strict`）。
+- 诊断命令（使用带 numpy/Pillow/scipy 的 Python）：
+  ```bash
+  "C:/Users/Andrew/AppData/Local/Doubao/User Data/sandbox_runtime/bases/443d029cf52a32ab98529bf54f395ce1/python/python.exe"     "C:/Users/Andrew/.workbuddy/skills/generate2dmedia/scripts/forge_doctor.py" --host-tools image_gen,image_edit
+  ```
+  实测 `skills.present = all 5 skills`、`skills.vendored OK`、Python 3.13 + numpy 2.5.5 + Pillow 13.0.0 + scipy 1.18.1 全 OK、0 FAIL（仅缺可选 API Key / ffmpeg / resvg 的非阻断 WARN/MISSING）。注意 forge 原子发布约定：`render_pixelspec.py` 不覆盖已存在 `--output-dir`，重跑脚本会自动使用 `art_src/forge-out/run-N/` 新目录。
+- 素材脚本：`python art_src/scripts/build_story_sprites.py` → 输出三张横向 32×32 精灵表到 `public/assets/art/`（原 `hero-sheet.png` 与 `world-atlas.png` 完全不动）：
+  - `story-icons.png`（16 帧，512×32）：肖像徽章、火种结、铜哨纸、刻刀、封蜡信、阀位图、回声铜芯、苔籽、日晷环、3 摆件、星徽；
+  - `story-props.png`（12 帧，384×32）：常亮驿灯、刻刀石龛、铁柜、风动图柜、排压铜盘（帧 4）、蒸汽阀表、暖铜管、三铃架、断桥碑、铜链铁闸、外环传动杆（帧 10）、主杆撑爪座（帧 11）；
+  - `frost-husk.png`（6 帧，192×32）：蛰伏 idle-a/idle-b（帧 0/1）、蓄力/前扑（帧 2/3）、裂解/碎散（帧 4/5）——为后续战斗预留完整状态帧，当前用于关卡休眠冰壳残像与灯志动态图鉴。
+  - 预载在 `src/render/levelArt.ts` 的 `preloadArt`（键 `art:story-icons` / `art:story-props` / `art:frost-husk`）；DOM 灯志与商店直接用 CSS `background-size` 2 倍整数缩放展示（`image-rendering: pixelated`）。
+
+### D.3 代码架构与数据契约
+- **剧情数据**：`src/core/story-data.ts` 按 `meta.id` 提供 `story/storyEn/winStory/winStoryEn/echoes[2]`、`relicTriggers`、`furnaceTriggers`、`props`、`huskDecor`、`stars`（不改 `LevelMeta`/`LevelData`；无限模式与编辑器图不挂载）。重生成顺序：先 `node art_src/story/build_maps.mjs`（重建网格并实测三重门禁+割集）再 `node art_src/story/build_story_data.cjs`（生成 TS 数据与 Markdown 文档）。
+- **字幕状态机**：`src/ui/story-bar.ts` 的 `StoryBar`（字段全带 `this`，两态 `uiState: 'idle'|'show'` + `timer` + `queue: number[]`）。C 索引由 `LevelWorld` 内 `orderedCheckpoints` 固定按 `tileX` 升序、同 `tileX` 按 `tileY` 降序绑定为 0/1，首次激活边沿回调入队。统一 `startNext()` 内完成 `runShown` 去重与 `Save.addEchoToJournal()`（防抖落盘）。开局 `storyShown=true`，关字幕开局再打开绝不补 S；死亡只停当前项保留队列；到 E `onWin()` 把本关 0/1 都写入 `journalEchoIds` 并立即 `Save.persist()`。
+  - **固定 46px 槽**：`index.html` 将页面改为 `#app`（纵向 flex 100dvh）→ `#stage`（flex:1 min-height:0，含 `#game-container`、`#hud`、`#overlay`、`#flash`）+ `#story-bar`（flex 0 0 46px）。空闲时横条保留暗色槽而不 `display:none`，所以字幕出现/消失永不改变 Phaser `Scale.FIT` 的画布尺寸（杜绝跳跃途中画面跳动）。`UI.syncHudToCanvas()` 改为对齐 `#stage` 坐标系；`Settings.storySubtitles` 控制开关。
+- **关卡内触发与场景演出**：`GameScene` 构造 `LevelWorld` 时仅在主线传 `campaign: true` 及 `onCoinCollected`、`onCheckpointActivated` 钩子（`play-scene.ts` 编辑器不传，完全无影响）。关键物与排压铜盘放在岩顶封到第 0 行的封闭走廊里，按玩家 `cx` 进入触发 x 区间判定（宽 64px 远大于单帧位移），触发后星芒/蒸汽与铜盘暖光持久保留，死亡不丢。触 E 不再 650ms 静默跳关（普通剧情关全部弹 `UI.showWin` 显示 E 故事；无限模式保留 650ms 自动续关并显示「雾外灯号」toast）。第 12 关触 E 额外播三声铃音效与暖金晨光渐变，结算面板同页列出 E12 与两段后记，无锁输入长动画。
+- **存档与商店**：`save-data.ts` 新增 `walletCoins`、`collectedCoinIds`、`purchasedIds`、`equippedSkinId`、`journalEchoIds`、`campaignTag`。加载时执行一次 `dusk-moss-story` 迁移（清旧试验图 `levels` 记录、`unlocked=0`、写标志）与钱包守恒重算 `max(0, 有效币数 - 已购价总和)`；金币键 `levelId@tx,ty` 与真实内置地图币格比对校验，无限模式不入钱包；`Save.persistDebounced()`（150ms）避免跑酷途中同步写 localStorage 卡顿，`beforeunload` 自动 flush。皮肤装备实时改 `LevelWorld` 残影与冲刺星火色（`trailHexNum`），面具/披风/围巾不变；星级用 `evaluateStars()` 输出 `LevelStarEvaluation` 并入 `Save.level(id).starEval`（历史最佳 OR 合并），选关与结算显示「疾风/拾穗/不折」纯荣誉章。
+- **灯志与图鉴**：`UI.showJournal(back, tab)` 两个页签（关卡回声 / 信物与图鉴），已通关显示 E 全文，C 仅查 `journalEchoIds`。图鉴 7 条词条按 `Save.data.unlocked >= unlockIndex` 开放；霜偶词条带可切换「蛰伏/扑击/碎裂」的动态像素帧预览，定时器统一在 `UI.clearOverlay()` 清理无泄漏。全部面板遵循 Celeste 键盘规则（C 确认、X 返回 `role='back'`），无 `opacity:0` 起始隐藏。
+
+### D.4 门禁与实机验证
+- `package.json` 新增 `check:story`（`scripts/check-story.mjs`）并串入 `npm run check`。最后一次完整 `npm run check` 退出码 0（含 tsc 与 vite build）。
+- 真实无头 Chrome 端到端冒烟脚本 `art_src/verify/browser_smoke.mjs`（自起 Vite dev 与独立临时 profile 的 Chrome，通过 CDP 驱动）：14/14 断言通过、零未捕获异常；截图存于 `art_src/verify/shots/`（01-title-menu、02-journal-codex、03-shop、04-level1-s-bar、05-level1-c-echo、06-level1-win-story、07-level9-furnaces、08-level12-ending）。

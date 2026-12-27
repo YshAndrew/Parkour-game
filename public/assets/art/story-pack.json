@@ -1,0 +1,43 @@
+{
+  "cell": 32,
+  "icons": [
+    "pale-mask",
+    "cracked-mask",
+    "lamp-goggles",
+    "iron-bucket",
+    "tinder-knot",
+    "whistle-note",
+    "chisel-knife",
+    "sealed-letter",
+    "valve-map",
+    "pipe-core",
+    "moss-seed",
+    "day-dial",
+    "trinket-lamp",
+    "trinket-shade",
+    "trinket-rack",
+    "star-badge"
+  ],
+  "props": [
+    "everlamp",
+    "relic-niche",
+    "tool-locker",
+    "map-cabinet",
+    "purge-plate",
+    "steam-vent",
+    "pipe-bridge",
+    "gate-bell",
+    "stone-tablet",
+    "chain-shutter",
+    "outer-lever",
+    "main-lever-brace"
+  ],
+  "frostHusk": [
+    "idle-a",
+    "idle-b",
+    "lunge-windup",
+    "lunge-strike",
+    "shatter-a",
+    "shatter-b"
+  ]
+}

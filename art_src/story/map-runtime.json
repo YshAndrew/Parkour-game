@@ -1,0 +1,394 @@
+{
+  "moss-outpost": {
+    "relicTriggers": [],
+    "furnaceTriggers": [],
+    "props": [
+      {
+        "frame": 0,
+        "tx": 82,
+        "ty": 13
+      }
+    ],
+    "huskDecor": [],
+    "stars": {
+      "targetMs": 48400,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  },
+  "broken-arches": {
+    "relicTriggers": [],
+    "furnaceTriggers": [],
+    "props": [
+      {
+        "frame": 8,
+        "tx": 19,
+        "ty": 13
+      },
+      {
+        "frame": 0,
+        "tx": 89,
+        "ty": 13
+      }
+    ],
+    "huskDecor": [],
+    "stars": {
+      "targetMs": 52800,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  },
+  "cold-moss-vein": {
+    "relicTriggers": [
+      {
+        "kind": "chisel",
+        "x0": 54,
+        "x1": 58,
+        "floorY": 13,
+        "tunnelX0": 51,
+        "tunnelX1": 65
+      }
+    ],
+    "furnaceTriggers": [],
+    "props": [
+      {
+        "frame": 1,
+        "tx": 56,
+        "ty": 12
+      },
+      {
+        "frame": 6,
+        "tx": 61,
+        "ty": 12
+      },
+      {
+        "frame": 0,
+        "tx": 91,
+        "ty": 12
+      }
+    ],
+    "huskDecor": [
+      {
+        "tx": 66,
+        "ty": 12
+      }
+    ],
+    "stars": {
+      "targetMs": 52800,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  },
+  "sky-spire-gate": {
+    "relicTriggers": [],
+    "furnaceTriggers": [],
+    "props": [
+      {
+        "frame": 9,
+        "tx": 11,
+        "ty": 24
+      },
+      {
+        "frame": 0,
+        "tx": 80,
+        "ty": 8
+      }
+    ],
+    "huskDecor": [],
+    "stars": {
+      "targetMs": 48400,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  },
+  "ore-drift-isles": {
+    "relicTriggers": [
+      {
+        "kind": "locker",
+        "x0": 44,
+        "x1": 48,
+        "floorY": 14
+      }
+    ],
+    "furnaceTriggers": [],
+    "props": [
+      {
+        "frame": 2,
+        "tx": 46,
+        "ty": 13
+      },
+      {
+        "frame": 0,
+        "tx": 93,
+        "ty": 13
+      }
+    ],
+    "huskDecor": [
+      {
+        "tx": 27,
+        "ty": 13
+      },
+      {
+        "tx": 80,
+        "ty": 13
+      }
+    ],
+    "stars": {
+      "targetMs": 55000,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  },
+  "gale-canyon": {
+    "relicTriggers": [],
+    "furnaceTriggers": [],
+    "props": [
+      {
+        "frame": 0,
+        "tx": 98,
+        "ty": 13
+      }
+    ],
+    "huskDecor": [],
+    "stars": {
+      "targetMs": 57200,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  },
+  "rusted-quench-works": {
+    "relicTriggers": [],
+    "furnaceTriggers": [],
+    "props": [
+      {
+        "frame": 6,
+        "tx": 33,
+        "ty": 12
+      },
+      {
+        "frame": 5,
+        "tx": 71,
+        "ty": 12
+      },
+      {
+        "frame": 0,
+        "tx": 90,
+        "ty": 12
+      }
+    ],
+    "huskDecor": [
+      {
+        "tx": 84,
+        "ty": 12
+      }
+    ],
+    "stars": {
+      "targetMs": 52800,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  },
+  "bolt-citadel": {
+    "relicTriggers": [
+      {
+        "kind": "valve-map",
+        "x0": 15,
+        "x1": 21,
+        "floorY": 18,
+        "tunnelX0": 10,
+        "tunnelX1": 30
+      }
+    ],
+    "furnaceTriggers": [],
+    "props": [
+      {
+        "frame": 3,
+        "tx": 19,
+        "ty": 17
+      },
+      {
+        "frame": 6,
+        "tx": 26,
+        "ty": 17
+      },
+      {
+        "frame": 9,
+        "tx": 31,
+        "ty": 18
+      },
+      {
+        "frame": 9,
+        "tx": 52,
+        "ty": 11
+      },
+      {
+        "frame": 11,
+        "tx": 83,
+        "ty": 7
+      },
+      {
+        "frame": 5,
+        "tx": 87,
+        "ty": 7
+      },
+      {
+        "frame": 0,
+        "tx": 89,
+        "ty": 7
+      }
+    ],
+    "huskDecor": [
+      {
+        "tx": 23,
+        "ty": 17
+      }
+    ],
+    "stars": {
+      "targetMs": 51700,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  },
+  "three-furnace-foundry": {
+    "relicTriggers": [],
+    "furnaceTriggers": [
+      {
+        "index": 0,
+        "x0": 24,
+        "x1": 30,
+        "floorY": 15
+      },
+      {
+        "index": 1,
+        "x0": 58,
+        "x1": 64,
+        "floorY": 15
+      },
+      {
+        "index": 2,
+        "x0": 92,
+        "x1": 98,
+        "floorY": 15
+      }
+    ],
+    "props": [
+      {
+        "frame": 4,
+        "tx": 27,
+        "ty": 14
+      },
+      {
+        "frame": 4,
+        "tx": 61,
+        "ty": 14
+      },
+      {
+        "frame": 4,
+        "tx": 95,
+        "ty": 14
+      },
+      {
+        "frame": 5,
+        "tx": 32,
+        "ty": 14
+      },
+      {
+        "frame": 5,
+        "tx": 66,
+        "ty": 14
+      },
+      {
+        "frame": 5,
+        "tx": 100,
+        "ty": 14
+      },
+      {
+        "frame": 0,
+        "tx": 117,
+        "ty": 14
+      }
+    ],
+    "huskDecor": [],
+    "stars": {
+      "targetMs": 68200,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  },
+  "frostwind-viaduct": {
+    "relicTriggers": [],
+    "furnaceTriggers": [],
+    "props": [
+      {
+        "frame": 5,
+        "tx": 6,
+        "ty": 13
+      },
+      {
+        "frame": 6,
+        "tx": 10,
+        "ty": 13
+      },
+      {
+        "frame": 0,
+        "tx": 103,
+        "ty": 13
+      }
+    ],
+    "huskDecor": [],
+    "stars": {
+      "targetMs": 60500,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  },
+  "sunward-ascent": {
+    "relicTriggers": [],
+    "furnaceTriggers": [],
+    "props": [
+      {
+        "frame": 0,
+        "tx": 81,
+        "ty": 9
+      },
+      {
+        "frame": 7,
+        "tx": 77,
+        "ty": 9
+      }
+    ],
+    "huskDecor": [],
+    "stars": {
+      "targetMs": 48400,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  },
+  "tide-of-dawn-gate": {
+    "relicTriggers": [],
+    "furnaceTriggers": [],
+    "props": [
+      {
+        "frame": 7,
+        "tx": 96,
+        "ty": 13
+      },
+      {
+        "frame": 10,
+        "tx": 100,
+        "ty": 13
+      },
+      {
+        "frame": 0,
+        "tx": 103,
+        "ty": 13
+      }
+    ],
+    "huskDecor": [],
+    "stars": {
+      "targetMs": 59400,
+      "requiredCoins": 6,
+      "requireNoDeath": true
+    }
+  }
+}

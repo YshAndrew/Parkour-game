@@ -12,25 +12,30 @@
   </head>
   <body>
     <div id="app">
-      <div id="game-container"></div>
+      <div id="stage">
+        <div id="game-container"></div>
 
-      <!-- 游戏内 HUD -->
-      <div id="hud" class="hidden">
-        <div class="hud-left">
-          <span id="hud-level"></span>
+        <!-- 游戏内 HUD -->
+        <div id="hud" class="hidden">
+          <div class="hud-left">
+            <span id="hud-level"></span>
+          </div>
+          <div class="hud-right">
+            <span id="hud-coins" class="ico-coin" title="金币"></span>
+            <span id="hud-deaths" class="ico-death" title="死亡次数"></span>
+            <span id="hud-time" class="ico-time" title="用时"></span>
+          </div>
         </div>
-        <div class="hud-right">
-          <span id="hud-coins" class="ico-coin" title="金币"></span>
-          <span id="hud-deaths" class="ico-death" title="死亡次数"></span>
-          <span id="hud-time" class="ico-time" title="用时"></span>
-        </div>
+
+        <!-- 菜单 / 暂停 / 结算 覆盖层（由 ui.ts 渲染） -->
+        <div id="overlay"></div>
+
+        <!-- 死亡闪屏 -->
+        <div id="flash"></div>
       </div>
 
-      <!-- 菜单 / 暂停 / 结算 覆盖层（由 ui.ts 渲染） -->
-      <div id="overlay"></div>
-
-      <!-- 死亡闪屏 -->
-      <div id="flash"></div>
+      <!-- 画布外剧情字幕横条：固定 46px 文档流槽位（空闲为暗色灯纹槽），绝不改变高度 -->
+      <div id="story-bar" class="story-bar story-bar--idle"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

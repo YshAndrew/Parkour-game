@@ -1,0 +1,667 @@
+{
+ "schema": "codeart2d.pixelspec.v1",
+ "name": "story-icons",
+ "canvas": [
+  32,
+  32
+ ],
+ "anchor_px": [
+  16,
+  31
+ ],
+ "palette": {
+  "k": "#16212a",
+  "K": "#2a3942",
+  "s": "#5c6b6d",
+  "S": "#87968f",
+  "m": "#6c9c63",
+  "M": "#9fd089",
+  "c": "#355e63",
+  "C": "#4e8d87",
+  "o": "#b88335",
+  "O": "#f0be62",
+  "y": "#ffe6a3",
+  "w": "#eef2f5",
+  "W": "#c9d4d8",
+  "i": "#5d639c",
+  "I": "#3f4475",
+  "r": "#e8874f",
+  "R": "#f5b942",
+  "e": "#8fe6cc",
+  "E": "#3f8f88",
+  "b": "#6e4a33",
+  "d": "#b8453e",
+  "D": "#ff8c42",
+  "u": "#9ec7d6",
+  "U": "#5e8ea6",
+  "f": "#6b7f96",
+  "F": "#46586b"
+ },
+ "outline": {
+  "mode": "solid",
+  "color": "k"
+ },
+ "poses": {
+  "pale-mask": [
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "..............w.............",
+   "...........wwwwwww..........",
+   ".........wwwwwwwwwww........",
+   ".........wwwwwwwwwww........",
+   "........wwwwwwwwwwwww.......",
+   ".......wwwwwwwwwwwwwww......",
+   ".......wwwwwwwwwwwwwww......",
+   ".......kWkkwwwwwwkWkkw......",
+   ".......kkkkwwwwwwkkkkw......",
+   "......wkkkkwwwwwwkkkkww.....",
+   ".......wwwwwwwwwwwwwww......",
+   ".......wWwwwwwwwwwwwWw......",
+   ".......WWWWwwwwwwwWWWW......",
+   ".......wWWWWWWwWWWWWWw......",
+   "........WWWWWWWWWWWWW.......",
+   "........WWWWWWWWWWWWW.......",
+   ".........WWWWWWWWWWW........",
+   "...........WWWWWWW..........",
+   "....iiiiiiiiiiiiiiiiiiii....",
+   "....irrrRRRRRRRRRRRRrrri....",
+   "....irrrrrrrrrrrrrrrrrri....",
+   "....irrrrrrrrrrrrrrrrrri....",
+   "....iiiiiiiiiiiirrrrrrii....",
+   "................rrrrrr......"
+  ],
+  "cracked-mask": [
+   "............................",
+   "............................",
+   "..........k.................",
+   "..........k...s.............",
+   "...........kssSsss..........",
+   ".........sskSSSSSSss........",
+   "........sSSSkSSSSSSSs.......",
+   ".......sSSSSkSSSSSSSSs......",
+   ".......sSSSSkkkSSSSSSsk.....",
+   "......sSSSSkSSSkSSSSSSk.....",
+   "......sSSSkSSSSSSSSSSks.....",
+   "......kkkkkSSSSSSkkkkks.....",
+   "......kkkkkSSSSSSkkkkkS.....",
+   ".....skkkkkSSSSSSkkkkkss....",
+   "......kkkkkSSSSSSkkkkks.....",
+   "......sSSSSSSSSSSSSSkSs.....",
+   "......ssSSSSSSSSSSSSkss.....",
+   "......ssSSSSSSSSSSSSkss.....",
+   ".......ssSSSSSSSSSSSsk......",
+   ".......ssssSSSSSSSssss......",
+   "........sKKKKKKKKKKss.......",
+   ".........sssssssssss........",
+   "...........sooooss..........",
+   "...KKKccccccooooccccccKKK...",
+   "...KKKccccccooooccccccKKK...",
+   "...KKKccccccooooccccccKKK...",
+   "...KKKKKKKKKKKKKKKKKKKKKK...",
+   "...KKKKKKKKKKKKKKKKKKKKKK..."
+  ],
+  "lamp-goggles": [
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "..............b.............",
+   "...........bbbbbbb..........",
+   ".........bbbbbbbbbbb........",
+   ".....oooooOoooooooOoooo.....",
+   ".....oooOOOOOoooOOOOOoo.....",
+   ".....ooOOOeOOOoOOOeOOOo.....",
+   ".....ooOOeeeOOoOOeeeOOo.....",
+   "......OOeeeeeOOOeeeeeOO.....",
+   ".......OOeeeOObOOeeeOO......",
+   "......bOOOeOOObOOOeOOOb.....",
+   ".......bOOOOObbbOOOOObSSSSS.",
+   ".....wwbbbObbbbbbbObbwSSSSS.",
+   ".....wwbbbbbbbbbbbbbbwSSSSS.",
+   ".....wwbbbbbbbbbbbbbbwwsss..",
+   ".....ww.bbbbbbbbbbbbbwwsss..",
+   ".........bbbbbbbbbbb...sss..",
+   ".........kkkkkkkkkkb...sss..",
+   "...........bbbbbbb.....sss..",
+   "....CCCCCCCCCCCCCCCCCCCsss..",
+   "....CCCCOOOOOOOOOOOOCCCsss..",
+   "....CCCCOOOOOOOOOOOOCCCsss..",
+   "....CCCCCCCCCCCCCCCCCCCsss..",
+   "....CCCCCCCCCCCCCCCCCCCC....",
+   "............................"
+  ],
+  "iron-bucket": [
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   ".....FSSSSSSSSSSSSSSSSF.....",
+   ".....FSSSSSSSSSSSSSSSSF.....",
+   "....KKKKKKKKKKKKKKKKKKKK....",
+   "....KKKKKKKKKKKKKKKKKKKK....",
+   ".....FssossssssssssossF.....",
+   ".....FssssssssssssssssF.....",
+   ".....FssssssssssssssssF.....",
+   ".....FsskkkkkkkkkkkkssF.....",
+   ".....FsskDDDDDDDDDDkssF.....",
+   ".....FsskkkkkkkkkkkkssF.....",
+   ".....FssssssssssssssssF.....",
+   ".....FssssssssssssssssF.....",
+   ".....FssssssssssssssssF.....",
+   ".....FssossssssssssossF.....",
+   ".....FssssssssssssssssF.....",
+   ".....FssssssssssssssssF.....",
+   ".....FssossssssssssossF.....",
+   ".....FssssssssssssssssF.....",
+   ".....FFFFFFFFFFFFFFFFFF.....",
+   "...FFFbbbbbbbbbbbbbbbbFFF...",
+   "...FFFbbbbbbbbbbbbbbbbFFF...",
+   "...FFFbbbbbbbbbbbbbbbbFFF...",
+   "...FFFFFFFFFFFFFFFFFFFFFF...",
+   "...FFFFFFFFFFFFFFFFFFFFFF..."
+  ],
+  "tinder-knot": [
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "...rRRrr....................",
+   "...rRRRrr...............RRrr",
+   "...rrRRRr..............RRRrr",
+   "...rrrRRrr........O...RRRrrr",
+   "...rrrRRRrD...........RRrrrr",
+   "....rrrRRRrr.........RRRrrrr",
+   "....rrrrRRRrr.......RRRrrrrr",
+   ".....rrrrRRRr.d....RRRrrrrrr",
+   "......rrrrRdddyddd.Ryrrrrrr.",
+   ".......rOrddDyyyDddRRrrrrr..",
+   "........rddDDyyyDDddrrrrr...",
+   "........rddDyyyyyDddrrrrr...",
+   "........ddDDDyyyDDDddrrr....",
+   ".........ddDDyyyDDddrrr.....",
+   ".........ddDDDyDDDddrrr.....",
+   "..........ddDDDDDddrrr......",
+   "...........dddDdddrrr.......",
+   "............RRdrrrrrr.......",
+   "...........RRRrrrrrrr.......",
+   "...........RRrrrrrrRRr......",
+   "...........rrrrrrrrRRrr.....",
+   "...........rrrrrrrrrrrr.....",
+   "...........rrrrrrrrrrrr.....",
+   "...........rrrrr.rrrrrr....."
+  ],
+  "whistle-note": [
+   "............................",
+   "............................",
+   "............................",
+   "...wwwwwwwwwwwwwwwww........",
+   "...wwwwwwwwwwwwwwwww........",
+   "...yyyyyyyyyyyyyyyyy........",
+   "...yyyyyyyyyyyyyyyyy..O.....",
+   "...yyybbbbbbbbbbbyyyOOOOO...",
+   "...yyyyyyyyyyyyyyyyOOOOOOO..",
+   "...yyyyyyyyyyyyyyyOOOOkOOOO.",
+   "...yyybbbbbbbbbbbyyOOOOOOOoo",
+   "...yyyyyyyyyyyyyyyyyOOOOOooo",
+   "...yyyyyyyyyyyyyyyyy..OOOooo",
+   "...yyybbbbbbbbbbbyyy.OOOoooo",
+   "...yyyyyyyyyyyyyyyyyOOOoooo.",
+   "...yyyyyyyyyyyyyyyyOOOoooo..",
+   "...yyybbbbbbbbbbbyOOOoooo...",
+   "...yyyyyyyyyyyyyyOOOoooo....",
+   "...yyyyyyyyyyyyyOOOoooo.....",
+   "...yyyyyyyyyyyyOOOoooo......",
+   "...yyyyyyyyyyyOOOoooo.......",
+   "...yyyyyOyyyyOOOoooo........",
+   "...yyyOOOOOyOOOooooy........",
+   "......O...OOOOoooo..........",
+   ".....OO...OOOoooo...........",
+   "......O...Oooooo............",
+   "......OOOOOoooo.............",
+   "........O.oooo.............."
+  ],
+  "chisel-knife": [
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "........................wWWW",
+   ".......................wWWWW",
+   "......................w.WWWW",
+   ".....................wWWWWWW",
+   "....................wWWWWWW.",
+   "...................wWWWWWW..",
+   "..................wWWWWWW...",
+   ".................WWWWWWW....",
+   "................OWWWWWW.....",
+   "...............OOWWWWW......",
+   "..............OOOWWWW.......",
+   ".............bOOOOOOO.......",
+   "............bbOOOOOOO.......",
+   "...........bbbOOOOOO........",
+   "..........bbbbOOOOO.........",
+   ".........bbbbbbb............",
+   "........bbbbbbb.............",
+   ".......bbbbbbb..............",
+   "......bKKKKbb...............",
+   ".....KKKKKKb................",
+   "....KKKKKKK.................",
+   "....KKKKKKK.................",
+   "....KKKKKK..................",
+   "....KKKK...................."
+  ],
+  "sealed-letter": [
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "...owwwwwwwwwwwwwwwwwwwwwo..",
+   "...yoyyyyyyyyyyyyyyyyyyyo...",
+   "...yyooyyyyyyyyyyyyyyyooy...",
+   "...yyyyoyyyyyyyyyyyyyoyyy...",
+   "...yyyyyoyyyyyyyyyyyoyyyy...",
+   "...yyyyyyoyyyydyyyyoyyyyy...",
+   "...yyyyyyyoydDdddyoyyyyyy...",
+   "...yyyyyyyydDDDdddyyyyyyy...",
+   "...yyyyyyyyDDDDDddyyyyyyy...",
+   "...yyyyyyyddDDDddddyyyyyy...",
+   "...yyyyyyyoddDddddoyyyyyy...",
+   "...yyyyyyoydddddddyoyyyyy...",
+   "...yyyyyoyyydddddyyyoyyyy...",
+   "...yyyyoyyyyyydyyyyyyoyyy...",
+   "...yyyoyyyyyyyyyyyyyyyoyy...",
+   "...yyoyyyyyyyyyyyyyyyyyoy...",
+   "....o...................o...",
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............................"
+  ],
+  "valve-map": [
+   "............................",
+   "............................",
+   "..OOOOOOOOOOOOOOOOOOOOOOOO..",
+   "..oooooooooooooooooooooooo..",
+   "..oooooooooooooooooooooooo..",
+   "....cCCCCCCCCCCCCCCCCCCc....",
+   "....cCccccccccccccccccCc....",
+   "....cCccccccccccccccccCc....",
+   "....cCcccccOwcccccOwccCc....",
+   "....cCcccOOOOOccOOOOOcCc....",
+   "....cCcccOcwwOccOcwwOcCc....",
+   "....cCcwOOwwwOOOOwwwOOwc....",
+   "....cCcwwOwwwOwwOwwwOwwc....",
+   "....cCcccOOOOOccOOOOOcCc....",
+   "....cCcccccOwcccccOwccCc....",
+   "....cCcccccwwcccccwwccCc....",
+   "....cCcccccwwcccccwwccCc....",
+   "....cCcccccwwccccyyyccCc....",
+   "....cCcccccwwcccyyyyycCc....",
+   "....cCcccccwwcccyywyycCc....",
+   "....cCcccccwwcccyyyyycCc....",
+   "....cCcccccwwccccyyyccCc....",
+   "....cCCCCCCCCCCCCCCCCCCc....",
+   "..oooooooooooooooooooooooo..",
+   "..oooooooooooooooooooooooo..",
+   "..OOOOOOOOOOOOOOOOOOOOOOOO..",
+   "............................",
+   "............................"
+  ],
+  "pipe-core": [
+   "............................",
+   "............................",
+   "............................",
+   "..............o.............",
+   "..........oooeeoooo.........",
+   "........oooooeeoooooo.......",
+   ".......oooOOOOOOOOOooo......",
+   "......oeeOOOOOkOOOOeeoo.....",
+   ".....ooeeOOkkkkkkkOeeooo....",
+   ".....ooOOOkkkkkkkkkOOOoo....",
+   "....ooOOOkkkkkkkkkkkOOOoo...",
+   "....ooOOkkkkkkEkkkkkkOOoo...",
+   "....ooOOkkkkEEEEEkkkkOOoo...",
+   "....eeOOkkkkEEEEEkkkkOeeo...",
+   "...oeeOkkkkEEEEEEEkkkkeeoo..",
+   "....ooOOkkkkEEEEEkkkkOOoo...",
+   "....ooOOkkkkEEEEEkkkkOOoo...",
+   "....ooOOkkkkkkEkkkkkkOOoo...",
+   "....ooOOOkkkkkkkkkkkOOOoo...",
+   ".....ooeeOkkkkkkkkkeeOoo....",
+   ".....ooeeOOkkkkkkkOeeooo....",
+   "......oooOOOOOkOOOOOooo.....",
+   ".......oooOOOeeOOOOooo......",
+   "........oooooeeoooooo.......",
+   "..........ooooooooo.........",
+   "..............o.............",
+   "............................",
+   "............................"
+  ],
+  "moss-seed": [
+   "............................",
+   "............................",
+   ".......M..............M.....",
+   "....MMMMMMM.........MMMMM...",
+   "...MMMMMMMMM.......MMMMMMM..",
+   "..MMMMMMMMMMM.....MMMMMMMMM.",
+   "...MMMMMMMMMm......MMMMMMM..",
+   "....MMMMMMMmmm.....mMMMMM...",
+   ".......M..mmmm....mmm.M.....",
+   "...........mmmm...mm........",
+   "...........mmmmmemmm........",
+   "...........emmmmmmm.........",
+   "..........ewwmmmmme.........",
+   ".........mewwmmmmeem........",
+   "........mmwwwwmmmeemm.......",
+   "........meewwwwweeeem.......",
+   "........mmewwwwweeemm.......",
+   ".......mmmeeeweeeeemmm......",
+   "........mmeeeeeeeeemm.......",
+   "........mmmeeeeeeemmm.......",
+   "........mmmmeeeeemmmm.......",
+   ".........mmmmmemmmmm........",
+   "..........mmmmmmmmm.........",
+   "...........mmmbmmm..........",
+   ".............bmb............",
+   "............b...b...........",
+   "............b...b...........",
+   "...........b.....b.........."
+  ],
+  "day-dial": [
+   "............................",
+   "............................",
+   "..............yy............",
+   "........yyooooyyooo.yy......",
+   "........yyOOOOyyOOOoyy......",
+   ".......oyyyOOOyyOOOyyy.yy...",
+   "......oOOyy........yyOyyy...",
+   ".....oOOO...........Oyyy....",
+   "...yyyOO......D.....yyyOyyy.",
+   "...yyyy....DDDDODD.yyyOyyyy.",
+   "...oOyy...DDOOOOOOyyy..yyo..",
+   "...oOO...DDOOOOOOyyy...OOo..",
+   "...oOO...DDOOOOOyyyO...OOo..",
+   "...oOO...DDOOOOyyyOO...OOo..",
+   "..yyyy..DDOOOOyyyOOOO..Oyyyy",
+   "..yyyy...DDOOOyyOOOO...Oyyyy",
+   "...oOO...DDOOOOOOOOO...OOo..",
+   "...oOO...DDOOOOOOOOO...OOo..",
+   "...oOO....DDOOOOOOO....OOo..",
+   "....oyy....DDDDODD....Oyy...",
+   "...yyyyO......D......OOyyyy.",
+   "...yyyOOO...........OOOoyyy.",
+   "......oOOO.........OOOo.....",
+   ".......oOyyOOOOOOOOyyo......",
+   "........yyyOOOyyOOOyyy......",
+   "........yyooooyyooo.yy......",
+   "........yy....yy....yy......",
+   "..............yy............"
+  ],
+  "trinket-lamp": [
+   "............................",
+   "...........OOOOOO...........",
+   "...........OOOOOO...........",
+   "...........OOOOOO...........",
+   "..........oooo.oooo.........",
+   ".........oooo...oooo........",
+   "........ooo.......ooo.......",
+   ".......ooo.........ooo......",
+   ".......ooooooooooooooo......",
+   "........ooOOOOOOOOoo........",
+   "........ooOOyyyyOOoo........",
+   "........ooOOyyyyOOoo........",
+   "........ooOOyyyyOOoo........",
+   "........ooOOyyyyOOoo........",
+   "........ooOOyyyyOOoo........",
+   "........ooOOyyyyOOoo........",
+   "........ooOOOOOOOOoo........",
+   "........oooooooooooo........",
+   "............oooo............",
+   "............oooo............",
+   "............oooo............",
+   "............oooo............",
+   "............oooo............",
+   "............oooo............",
+   "........KKSSSSSSSSKK........",
+   "........KKKKKKKKKKKK........",
+   "........KKKKKKKKKKKK........",
+   "........KKKKKKKKKKKK........"
+  ],
+  "trinket-shade": [
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   "............oooo............",
+   "............oooo............",
+   "............oooo............",
+   "............oooo............",
+   "..........oooooo.ooo........",
+   ".........OOOOOOOOOOoo.......",
+   ".........OOOOOOOOOOoo.......",
+   "........oOOOOOOOOOOoo.......",
+   "........oOOOOOcOOOOooo......",
+   "........oOOOOOOOOOOoooo.....",
+   ".......ocOOOOOOOOOOoooo.....",
+   ".....oOOOOOOOOOOOOOOOOo.....",
+   ".....oOOOOOOOOOOOOOcOOoo....",
+   ".....oooooooooooooooooooo...",
+   ".....oooooooooooooooooooo...",
+   ".....oooo...oooo......ooo...",
+   ".....ooo....oooo......ooo...",
+   "............oooo............",
+   "............oooo............",
+   "............oooo............",
+   ".......KKooooooooooKK.......",
+   ".......KKKKKKKKKKKKKK.......",
+   ".......KKKKKKKKKKKKKK.......",
+   ".......KKKKKKKKKKKKKK......."
+  ],
+  "trinket-rack": [
+   "............................",
+   "............................",
+   "............................",
+   "............................",
+   ".....................O......",
+   "...................OOOOO....",
+   "......yyyyyyyyyyyyyOOOOO....",
+   "......OOOOOOOOOOOOOOOkOOO...",
+   "......OOOOOOOOOOOOOOOOOO....",
+   ".....oOOOOOOOOOOOOOOOOOO....",
+   ".....ooooo.......ooooO......",
+   ".....ooooob......ooooo......",
+   "........bbb.......bbb.......",
+   "........bbb.......bbb.......",
+   "........bbb.......bbb.......",
+   "........bbb.......bbb.......",
+   "........bbb.......bbb.......",
+   "........bbb.......bbb.......",
+   "........bbb.......bbb.......",
+   "........bbb.......bbb.......",
+   "........bbb.......bbb.......",
+   "........bbb.......bbb.......",
+   "........bbb.......bbb.......",
+   "....oooooooooooooooooooo....",
+   "....bbbbbbOOOOOOOObbbbbb....",
+   "....bbbbbbOOOOOOOObbbbbb....",
+   "....bbbbbbOOOOOOOObbbbbb....",
+   "....bbbbbbbbbbbbbbbbbbbb...."
+  ],
+  "star-badge": [
+   "............................",
+   "............................",
+   "..............O.............",
+   "..............O.............",
+   "..............O.............",
+   ".............OOO............",
+   ".............OOO............",
+   ".............OOO............",
+   "............OOOOO...........",
+   "............OOOOO...........",
+   "..........OOOOyOOOO.........",
+   "....OOOOOOOOyyyyyOOOOOOOO...",
+   ".....OOOOOOyyyryyyOOOOOO....",
+   ".......OOOOyyrrryyOOOO......",
+   "........OOyyrrrrryyOO.......",
+   ".........OOyyrrryyOO........",
+   "..........OyyyryyyO.........",
+   ".........OOOyyyyyOOO........",
+   ".........OOOOOyOOOOO........",
+   ".........OOOOOOOOOOO........",
+   "........OOOOO...OOOOO.......",
+   "........OOOO.....OOOO.......",
+   "........OO.........OO.......",
+   "........O...........O.......",
+   "............................",
+   "............................",
+   "............................",
+   "............................"
+  ]
+ },
+ "layers": [
+  {
+   "name": "art",
+   "z": 0,
+   "origin": [
+    2,
+    2
+   ],
+   "rows": "pale-mask"
+  }
+ ],
+ "frames": [
+  {
+   "name": "pale-mask",
+   "layers": {
+    "art": {
+     "rows": "pale-mask"
+    }
+   }
+  },
+  {
+   "name": "cracked-mask",
+   "layers": {
+    "art": {
+     "rows": "cracked-mask"
+    }
+   }
+  },
+  {
+   "name": "lamp-goggles",
+   "layers": {
+    "art": {
+     "rows": "lamp-goggles"
+    }
+   }
+  },
+  {
+   "name": "iron-bucket",
+   "layers": {
+    "art": {
+     "rows": "iron-bucket"
+    }
+   }
+  },
+  {
+   "name": "tinder-knot",
+   "layers": {
+    "art": {
+     "rows": "tinder-knot"
+    }
+   }
+  },
+  {
+   "name": "whistle-note",
+   "layers": {
+    "art": {
+     "rows": "whistle-note"
+    }
+   }
+  },
+  {
+   "name": "chisel-knife",
+   "layers": {
+    "art": {
+     "rows": "chisel-knife"
+    }
+   }
+  },
+  {
+   "name": "sealed-letter",
+   "layers": {
+    "art": {
+     "rows": "sealed-letter"
+    }
+   }
+  },
+  {
+   "name": "valve-map",
+   "layers": {
+    "art": {
+     "rows": "valve-map"
+    }
+   }
+  },
+  {
+   "name": "pipe-core",
+   "layers": {
+    "art": {
+     "rows": "pipe-core"
+    }
+   }
+  },
+  {
+   "name": "moss-seed",
+   "layers": {
+    "art": {
+     "rows": "moss-seed"
+    }
+   }
+  },
+  {
+   "name": "day-dial",
+   "layers": {
+    "art": {
+     "rows": "day-dial"
+    }
+   }
+  },
+  {
+   "name": "trinket-lamp",
+   "layers": {
+    "art": {
+     "rows": "trinket-lamp"
+    }
+   }
+  },
+  {
+   "name": "trinket-shade",
+   "layers": {
+    "art": {
+     "rows": "trinket-shade"
+    }
+   }
+  },
+  {
+   "name": "trinket-rack",
+   "layers": {
+    "art": {
+     "rows": "trinket-rack"
+    }
+   }
+  },
+  {
+   "name": "star-badge",
+   "layers": {
+    "art": {
+     "rows": "star-badge"
+    }
+   }
+  }
+ ]
+}

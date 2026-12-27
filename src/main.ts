@@ -5,10 +5,11 @@ import { LevelRegistry } from './levels/registry';
 import { Save } from './core/save-data';
 import { Settings } from './core/settings.ts';
 import { Audio } from './core/audio';
-import { levelName, infinityLabel } from './core/i18n';
+import { levelName, infinityLabel, infinityBeaconLabel } from './core/i18n';
 import { generateMap } from './core/generator';
 import type { LevelData } from './core/map-format';
 import { UI } from './ui/ui';
+import { StoryBar } from './ui/story-bar';
 
 Audio.init();
 
@@ -138,6 +139,7 @@ function startInfinity(diff?: number) {
 function showMenu() {
   hudVisible = false;
   hudLabelGetter = null;
+  StoryBar.showIdleDecoration();
   Audio.duckBgm(false);
   Audio.playBgm('menu');
   UI.hideHUD();
@@ -172,20 +174,16 @@ game.events.once('game:scene-ready', () => {
       if (d.isInfinity) {
         infinity.deaths += d.deaths;
         infinity.coins += d.coins;
-        // 到终点/地图边缘直接进入下一关，不再弹结算确认
+        // 无限模式「雾外巡灯」灯号轻文案过渡，随后自动衔接下一轮
+        UI.showToast(infinityBeaconLabel(infinity.round + 1), 640);
         autoNextTimer = window.setTimeout(() => {
           autoNextTimer = undefined;
           infinity.round++;
           loadInfinityLevel();
         }, 650);
-      } else if (!isLast) {
-        // 普通关卡同样自动衔接下一关
-        autoNextTimer = window.setTimeout(() => {
-          autoNextTimer = undefined;
-          startLevel(d.levelIndex + 1);
-        }, 650);
       } else {
-        UI.showWin({ ...d, isLast: true });
+        // 剧情战役每关展示结算故事栏（E 文案与第 12 关后记对玩家可见）
+        UI.showWin({ ...d, isLast });
       }
     },
   );

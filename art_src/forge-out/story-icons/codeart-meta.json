@@ -1,0 +1,651 @@
+{
+  "schema": "codeart2d.codeart_meta.v1",
+  "art_source": "code",
+  "placeholder": false,
+  "disclosure": "code-drawn, no image model",
+  "generator": "render_pixelspec.py",
+  "spec_sha256": "457155b31fe0bae1167bb7a69a9337ad9a61fa5126af27ec70026cb4cfcce288",
+  "renderer": {
+    "name": "codeart_core.render_pixelspec",
+    "version": "1.1"
+  },
+  "palette": {
+    "colors": {
+      "k": "#16212a",
+      "K": "#2a3942",
+      "s": "#5c6b6d",
+      "S": "#87968f",
+      "m": "#6c9c63",
+      "M": "#9fd089",
+      "c": "#355e63",
+      "C": "#4e8d87",
+      "o": "#b88335",
+      "O": "#f0be62",
+      "y": "#ffe6a3",
+      "w": "#eef2f5",
+      "W": "#c9d4d8",
+      "i": "#5d639c",
+      "I": "#3f4475",
+      "r": "#e8874f",
+      "R": "#f5b942",
+      "e": "#8fe6cc",
+      "E": "#3f8f88",
+      "b": "#6e4a33",
+      "d": "#b8453e",
+      "D": "#ff8c42",
+      "u": "#9ec7d6",
+      "U": "#5e8ea6",
+      "f": "#6b7f96",
+      "F": "#46586b"
+    },
+    "variants": {}
+  },
+  "outputs": [
+    {
+      "path": "base/frames/pale-mask.png",
+      "sha256": "239c97bf69f7f34f7e21180709b06e6e6e42d1e1fab0456ae150312d815f7b60",
+      "bytes": 347
+    },
+    {
+      "path": "base/frames/cracked-mask.png",
+      "sha256": "ebb76b4dc95823a8242b73af680b6b6c73b83c7ac7c18e662a9d2cffe49bebd4",
+      "bytes": 436
+    },
+    {
+      "path": "base/frames/lamp-goggles.png",
+      "sha256": "503f22fe37153e4a020ecc93f24931bbce1ca6d5fcbae65283cd7043a4e69b51",
+      "bytes": 468
+    },
+    {
+      "path": "base/frames/iron-bucket.png",
+      "sha256": "16f975766040f20ee84d9646409e488f09d1cd083e76852546c9f92fd78d9978",
+      "bytes": 286
+    },
+    {
+      "path": "base/frames/tinder-knot.png",
+      "sha256": "c86795837018cdc3407a24ae1955aea3e173dce89835206d14e451d43b7cfe44",
+      "bytes": 536
+    },
+    {
+      "path": "base/frames/whistle-note.png",
+      "sha256": "c81b37ace51eed527f2c259ebc2ef6e46dbd431ca594ba19f94718323afa1f6d",
+      "bytes": 407
+    },
+    {
+      "path": "base/frames/chisel-knife.png",
+      "sha256": "a0ba77905435db747c0d72531832e5b04c2ed399fdaad79bcf72ff414f6864d7",
+      "bytes": 318
+    },
+    {
+      "path": "base/frames/sealed-letter.png",
+      "sha256": "8a2c06ebb2487bdd815b407d5765a2e73af802681b50a410f6242c0ffdcb4a3b",
+      "bytes": 352
+    },
+    {
+      "path": "base/frames/valve-map.png",
+      "sha256": "f6718e116c3410a506cd4e0a924bf0dd6c9b06c6a11d445084d763ef346f040c",
+      "bytes": 364
+    },
+    {
+      "path": "base/frames/pipe-core.png",
+      "sha256": "1cf2be2fd471a6aef8355304208b50b8c5ffd874ab2cce28c3f5d151a8852546",
+      "bytes": 416
+    },
+    {
+      "path": "base/frames/moss-seed.png",
+      "sha256": "3755d9cef41632cf2aed79c3df35ccc586cda1846cb5285041dca7b6908f3158",
+      "bytes": 480
+    },
+    {
+      "path": "base/frames/day-dial.png",
+      "sha256": "698edf0ad8bc8c67e3d267e3c7aeb8c837a637201f8383513816904808042fd2",
+      "bytes": 613
+    },
+    {
+      "path": "base/frames/trinket-lamp.png",
+      "sha256": "004f858904038a900ae09bf09b9fcb36f71b449d2f8b158e64c4000f30221476",
+      "bytes": 312
+    },
+    {
+      "path": "base/frames/trinket-shade.png",
+      "sha256": "95f1edb15d84b53f5b1733b82b205d80ff1f12e7a05985883d279ab4dd7a8194",
+      "bytes": 328
+    },
+    {
+      "path": "base/frames/trinket-rack.png",
+      "sha256": "9f98c5918d3135db6b449c8df9fc0a42376c01428e7e4f80d9fa23d00c95373f",
+      "bytes": 311
+    },
+    {
+      "path": "base/frames/star-badge.png",
+      "sha256": "b6109d3b21d541d96a115bf6cb3ce4fcfc5e40152c4271604de86b04d5d65e3d",
+      "bytes": 326
+    },
+    {
+      "path": "preview-x5.png",
+      "sha256": "8d721d25a775c85ad99c7969a4c2177d9a34a55347fcee67270b4e66925c0728",
+      "bytes": 9471
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "render_pixelspec.py: every published frame PNG is read back and measured with codeart_core.qa_pixels against the resolved palette of its variant (alpha census, exact palette lookup and, with an outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate in codeart_core.QA_PIXEL_GATES",
+    "notProven": [
+      "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+      "Motion, timing and spacing between frames; numbers do not judge animation quality.",
+      "That the art matches the brief and the intent of the spec."
+    ],
+    "checks": [
+      {
+        "id": "partial_alpha",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "off_palette",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "outline_gaps",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "l_corners",
+        "status": "pass",
+        "value": 7,
+        "threshold": 10
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../forge-specs/story-icons.pixelspec.json",
+        "sha256": "457155b31fe0bae1167bb7a69a9337ad9a61fa5126af27ec70026cb4cfcce288",
+        "bytes": 19125
+      }
+    ],
+    "outputs": [
+      {
+        "path": "base/frames/pale-mask.png",
+        "sha256": "239c97bf69f7f34f7e21180709b06e6e6e42d1e1fab0456ae150312d815f7b60",
+        "bytes": 347
+      },
+      {
+        "path": "base/frames/cracked-mask.png",
+        "sha256": "ebb76b4dc95823a8242b73af680b6b6c73b83c7ac7c18e662a9d2cffe49bebd4",
+        "bytes": 436
+      },
+      {
+        "path": "base/frames/lamp-goggles.png",
+        "sha256": "503f22fe37153e4a020ecc93f24931bbce1ca6d5fcbae65283cd7043a4e69b51",
+        "bytes": 468
+      },
+      {
+        "path": "base/frames/iron-bucket.png",
+        "sha256": "16f975766040f20ee84d9646409e488f09d1cd083e76852546c9f92fd78d9978",
+        "bytes": 286
+      },
+      {
+        "path": "base/frames/tinder-knot.png",
+        "sha256": "c86795837018cdc3407a24ae1955aea3e173dce89835206d14e451d43b7cfe44",
+        "bytes": 536
+      },
+      {
+        "path": "base/frames/whistle-note.png",
+        "sha256": "c81b37ace51eed527f2c259ebc2ef6e46dbd431ca594ba19f94718323afa1f6d",
+        "bytes": 407
+      },
+      {
+        "path": "base/frames/chisel-knife.png",
+        "sha256": "a0ba77905435db747c0d72531832e5b04c2ed399fdaad79bcf72ff414f6864d7",
+        "bytes": 318
+      },
+      {
+        "path": "base/frames/sealed-letter.png",
+        "sha256": "8a2c06ebb2487bdd815b407d5765a2e73af802681b50a410f6242c0ffdcb4a3b",
+        "bytes": 352
+      },
+      {
+        "path": "base/frames/valve-map.png",
+        "sha256": "f6718e116c3410a506cd4e0a924bf0dd6c9b06c6a11d445084d763ef346f040c",
+        "bytes": 364
+      },
+      {
+        "path": "base/frames/pipe-core.png",
+        "sha256": "1cf2be2fd471a6aef8355304208b50b8c5ffd874ab2cce28c3f5d151a8852546",
+        "bytes": 416
+      },
+      {
+        "path": "base/frames/moss-seed.png",
+        "sha256": "3755d9cef41632cf2aed79c3df35ccc586cda1846cb5285041dca7b6908f3158",
+        "bytes": 480
+      },
+      {
+        "path": "base/frames/day-dial.png",
+        "sha256": "698edf0ad8bc8c67e3d267e3c7aeb8c837a637201f8383513816904808042fd2",
+        "bytes": 613
+      },
+      {
+        "path": "base/frames/trinket-lamp.png",
+        "sha256": "004f858904038a900ae09bf09b9fcb36f71b449d2f8b158e64c4000f30221476",
+        "bytes": 312
+      },
+      {
+        "path": "base/frames/trinket-shade.png",
+        "sha256": "95f1edb15d84b53f5b1733b82b205d80ff1f12e7a05985883d279ab4dd7a8194",
+        "bytes": 328
+      },
+      {
+        "path": "base/frames/trinket-rack.png",
+        "sha256": "9f98c5918d3135db6b449c8df9fc0a42376c01428e7e4f80d9fa23d00c95373f",
+        "bytes": 311
+      },
+      {
+        "path": "base/frames/star-badge.png",
+        "sha256": "b6109d3b21d541d96a115bf6cb3ce4fcfc5e40152c4271604de86b04d5d65e3d",
+        "bytes": 326
+      }
+    ],
+    "tool": {
+      "name": "render_pixelspec.py",
+      "version": "1.0.2"
+    },
+    "frames": [
+      {
+        "file": "base/frames/pale-mask.png",
+        "variant": "base",
+        "frame": "pale-mask",
+        "visible": 414,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 10,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          5,
+          27,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/cracked-mask.png",
+        "variant": "base",
+        "frame": "cracked-mask",
+        "visible": 487,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 17,
+        "l_corners": 3,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          3,
+          28,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/lamp-goggles.png",
+        "variant": "base",
+        "frame": "lamp-goggles",
+        "visible": 493,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 9,
+        "orphans": 8,
+        "l_corners": 6,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          5,
+          30,
+          30
+        ]
+      },
+      {
+        "file": "base/frames/iron-bucket.png",
+        "variant": "base",
+        "frame": "iron-bucket",
+        "visible": 546,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 8,
+        "orphans": 6,
+        "l_corners": 6,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          28,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/tinder-knot.png",
+        "variant": "base",
+        "frame": "tinder-knot",
+        "visible": 412,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 30,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          5,
+          31,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/whistle-note.png",
+        "variant": "base",
+        "frame": "whistle-note",
+        "visible": 547,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 19,
+        "l_corners": 6,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          4,
+          31,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/chisel-knife.png",
+        "variant": "base",
+        "frame": "chisel-knife",
+        "visible": 224,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 42,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          5,
+          31,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/sealed-letter.png",
+        "variant": "base",
+        "frame": "sealed-letter",
+        "visible": 433,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 32,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          7,
+          29,
+          26
+        ]
+      },
+      {
+        "file": "base/frames/valve-map.png",
+        "variant": "base",
+        "frame": "valve-map",
+        "visible": 604,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 7,
+        "orphans": 5,
+        "l_corners": 4,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          3,
+          29,
+          29
+        ]
+      },
+      {
+        "file": "base/frames/pipe-core.png",
+        "variant": "base",
+        "frame": "pipe-core",
+        "visible": 441,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 18,
+        "l_corners": 0,
+        "outline_gaps": 0,
+        "bbox": [
+          4,
+          4,
+          29,
+          29
+        ]
+      },
+      {
+        "file": "base/frames/moss-seed.png",
+        "variant": "base",
+        "frame": "moss-seed",
+        "visible": 360,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 45,
+        "l_corners": 5,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          3,
+          30,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/day-dial.png",
+        "variant": "base",
+        "frame": "day-dial",
+        "visible": 529,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 33,
+        "l_corners": 7,
+        "outline_gaps": 0,
+        "bbox": [
+          3,
+          3,
+          31,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/trinket-lamp.png",
+        "variant": "base",
+        "frame": "trinket-lamp",
+        "visible": 343,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 6,
+        "orphans": 9,
+        "l_corners": 6,
+        "outline_gaps": 0,
+        "bbox": [
+          8,
+          2,
+          25,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/trinket-shade.png",
+        "variant": "base",
+        "frame": "trinket-shade",
+        "visible": 372,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 9,
+        "l_corners": 6,
+        "outline_gaps": 0,
+        "bbox": [
+          6,
+          5,
+          28,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/trinket-rack.png",
+        "variant": "base",
+        "frame": "trinket-rack",
+        "visible": 394,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 5,
+        "orphans": 3,
+        "l_corners": 7,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          5,
+          28,
+          31
+        ]
+      },
+      {
+        "file": "base/frames/star-badge.png",
+        "variant": "base",
+        "frame": "star-badge",
+        "visible": 248,
+        "partial_alpha": 0,
+        "off_palette": 0,
+        "colors": 4,
+        "orphans": 17,
+        "l_corners": 2,
+        "outline_gaps": 0,
+        "bbox": [
+          5,
+          3,
+          28,
+          27
+        ]
+      }
+    ]
+  },
+  "pixelspec": {
+    "name": "story-icons",
+    "schema": "codeart2d.pixelspec.v1",
+    "canvas": [
+      32,
+      32
+    ],
+    "anchor_px": [
+      16,
+      31
+    ],
+    "outline": "solid",
+    "variants": {
+      "base": "base"
+    },
+    "frames": [
+      {
+        "index": 0,
+        "name": "pale-mask",
+        "file": "frames/pale-mask.png"
+      },
+      {
+        "index": 1,
+        "name": "cracked-mask",
+        "file": "frames/cracked-mask.png"
+      },
+      {
+        "index": 2,
+        "name": "lamp-goggles",
+        "file": "frames/lamp-goggles.png"
+      },
+      {
+        "index": 3,
+        "name": "iron-bucket",
+        "file": "frames/iron-bucket.png"
+      },
+      {
+        "index": 4,
+        "name": "tinder-knot",
+        "file": "frames/tinder-knot.png"
+      },
+      {
+        "index": 5,
+        "name": "whistle-note",
+        "file": "frames/whistle-note.png"
+      },
+      {
+        "index": 6,
+        "name": "chisel-knife",
+        "file": "frames/chisel-knife.png"
+      },
+      {
+        "index": 7,
+        "name": "sealed-letter",
+        "file": "frames/sealed-letter.png"
+      },
+      {
+        "index": 8,
+        "name": "valve-map",
+        "file": "frames/valve-map.png"
+      },
+      {
+        "index": 9,
+        "name": "pipe-core",
+        "file": "frames/pipe-core.png"
+      },
+      {
+        "index": 10,
+        "name": "moss-seed",
+        "file": "frames/moss-seed.png"
+      },
+      {
+        "index": 11,
+        "name": "day-dial",
+        "file": "frames/day-dial.png"
+      },
+      {
+        "index": 12,
+        "name": "trinket-lamp",
+        "file": "frames/trinket-lamp.png"
+      },
+      {
+        "index": 13,
+        "name": "trinket-shade",
+        "file": "frames/trinket-shade.png"
+      },
+      {
+        "index": 14,
+        "name": "trinket-rack",
+        "file": "frames/trinket-rack.png"
+      },
+      {
+        "index": 15,
+        "name": "star-badge",
+        "file": "frames/star-badge.png"
+      }
+    ],
+    "preview": {
+      "file": "preview-x5.png",
+      "scale": 5,
+      "layout": "rows are variants, columns are distinct frames"
+    }
+  }
+}

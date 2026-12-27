@@ -16,6 +16,13 @@ import { LevelWorld } from './LevelWorld';
 import { Audio } from '../core/audio';
 import { ParallaxBackdrop, THEME_ART, bakeLevelTiles, preloadArt, resolveTheme } from '../render/levelArt';
 import type { ArtTheme } from '../render/levelArt';
+import { TILE } from '../core/config';
+import { getStoryById } from '../core/story-data';
+import type { StoryLevelData } from '../core/story-data';
+import { equippedTrailColor, evaluateStars } from '../core/story-shop';
+import { StoryBar } from '../ui/story-bar';
+
+const PROP_FRAME_PURGE_PLATE = 4;
 
 export class GameScene extends Phaser.Scene {
   private level!: RegisteredLevel;
@@ -28,6 +35,11 @@ export class GameScene extends Phaser.Scene {
   private state: 'menu' | 'playing' | 'paused' | 'win' = 'menu';
 
   private cam!: Phaser.Cameras.Scene2D.Camera;
+  private storyBar: StoryBar | null = null;
+  private storyRelicDone = new Set<string>();
+  private furnaceLit = new Set<number>();
+  private furnaceGlows: Phaser.GameObjects.Image[] = [];
+  private equippedSkinCache = '';
 
   constructor() {
     super('game');
@@ -56,6 +68,12 @@ export class GameScene extends Phaser.Scene {
   create() {
     const safe = [this.level.spawn, ...this.level.exits];
     const baked = bakeLevelTiles(this, this.level.grid, this.theme, safe);
+    const story = this.isInfinity ? undefined : getStoryById(this.level.id);
+
+    this.storyRelicDone.clear();
+    this.furnaceLit.clear();
+    this.furnaceGlows = [];
+    this.equippedSkinCache = Save.data.equippedSkinId;
 
     this.cam = this.cameras.main;
     this.cam.setBounds(0, 0, this.level.pixelWidth, this.level.pixelHeight);
@@ -64,13 +82,39 @@ export class GameScene extends Phaser.Scene {
     this.cam.setDeadzone(CAMERA.deadzoneX * 4, CAMERA.deadzoneY * 4);
     this.cam.setFollowOffset(-CAMERA.ahead, 0);
 
-    this.world = new LevelWorld(this, this.level, { theme: this.theme, ...baked });
+    this.world = new LevelWorld(this, this.level, {
+      theme: this.theme,
+      ...baked,
+      campaign: !!story && !this.isInfinity,
+      trailColor: equippedTrailColor(this.equippedSkinCache),
+      onCoinCollected: (tx, ty) => {
+        if (story && !this.isInfinity) {
+          Save.addCoinToWallet(`${this.level.id}@${tx},${ty}`);
+        }
+      },
+      onCheckpointActivated: (orderedIndex) => {
+        if (story) this.storyBar?.notifyCheckpointActivated(orderedIndex);
+      },
+    });
     this.cam.startFollow(this.world.playerGfx, false, CAMERA.lerp, CAMERA.lerp);
     this.backdrop = new ParallaxBackdrop(this, this.theme, this.cam);
     this.bindInput();
     Audio.init();
     Audio.duckBgm(false);
     Audio.playBgm(this.theme);
+
+    if (story) {
+      this.buildStoryScenery(story);
+      this.storyBar = new StoryBar(this.level.id, story);
+    } else {
+      this.storyBar = null;
+      StoryBar.showIdleDecoration();
+    }
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.storyBar?.destroy();
+      this.storyBar = null;
+    });
 
     // 注意：事件名必须避开 Phaser 内置场景事件（如 'ready'/'pause'/'resume'），
     // 否则会在 init() 之前就被触发，导致关卡状态被重置。统一加 game: 前缀。
@@ -103,8 +147,122 @@ export class GameScene extends Phaser.Scene {
     this.state = 'playing';
     this.world.ctl.clearJust();
     this.world.start();
+    this.storyBar?.startOpeningS();
     Audio.duckBgm(false);
     Audio.playBgm(this.theme);
+  }
+
+  /** 关卡场景摆件（纯视觉、不进碰撞网格）与排压铜盘暖光、休眠霜偶残像 */
+  private buildStoryScenery(story: StoryLevelData) {
+    const purgeProps = story.props
+      .filter((p) => p.frame === PROP_FRAME_PURGE_PLATE)
+      .sort((a, b) => a.tx - b.tx);
+
+    for (const p of story.props) {
+      const px = p.tx * TILE + TILE / 2;
+      const py = (p.ty + 1) * TILE;
+      this.add.image(px, py, 'art:story-props', p.frame).setOrigin(0.5, 1).setDepth(1);
+      if (p.frame === 0) {
+        // 常亮驿灯暖金辉光
+        this.add
+          .image(px, py - 20, 'art:world', 'glow')
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setTint(0xffbe55)
+          .setAlpha(0.3)
+          .setScale(0.5)
+          .setDepth(1);
+      }
+    }
+
+    for (const tp of purgeProps) {
+      const px = tp.tx * TILE + TILE / 2;
+      const py = (tp.ty + 1) * TILE - 8;
+      const glow = this.add
+        .image(px, py, 'art:world', 'glow')
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(0xff9e4a)
+        .setAlpha(0.08)
+        .setScale(0.7)
+        .setDepth(1);
+      this.furnaceGlows.push(glow);
+    }
+
+    for (const h of story.huskDecor) {
+      this.add
+        .image(h.tx * TILE + TILE / 2, (h.ty + 1) * TILE, 'art:frost-husk', 0)
+        .setOrigin(0.5, 1)
+        .setAlpha(0.38)
+        .setTint(0x9ec7d6)
+        .setDepth(1);
+    }
+  }
+
+  /** 不可绕行的整列触发带：穿过区间即触发（封闭走廊几何保证，死亡不丢已触发状态） */
+  private updateStoryTriggers(dt: number) {
+    const story = this.isInfinity ? undefined : getStoryById(this.level.id);
+    if (!story || this.state !== 'playing') return;
+    const cx = this.world.player.cx;
+    const cy = this.world.player.cy;
+
+    for (const t of story.relicTriggers) {
+      const key = `${t.kind}@${t.x0}`;
+      if (this.storyRelicDone.has(key)) continue;
+      const left = t.x0 * TILE;
+      const right = t.x1 * TILE;
+      if (cx >= left && cx < right) {
+        this.storyRelicDone.add(key);
+        this.world.burstStars(cx, cy - 8);
+        Audio.sfx('coin');
+      }
+    }
+
+    for (const t of story.furnaceTriggers) {
+      if (this.furnaceLit.has(t.index)) continue;
+      const left = t.x0 * TILE;
+      const right = t.x1 * TILE;
+      if (cx >= left && cx < right) {
+        this.furnaceLit.add(t.index);
+        const glow = this.furnaceGlows[t.index];
+        const gx = glow ? glow.x : (t.x0 + t.x1) * TILE / 2;
+        const gy = glow ? glow.y - 10 : cy;
+        this.world.burstStars(gx, gy);
+        Audio.sfx('boost');
+        if (glow) {
+          glow.setAlpha(0.7);
+          this.tweens.add({ targets: glow, alpha: 0.45, duration: 900, ease: 'Sine.easeOut' });
+        }
+        this.spawnSteamBurst(gx, (t.floorY) * TILE - 2);
+      }
+    }
+
+    for (let i = 0; i < this.furnaceGlows.length; i++) {
+      if (this.furnaceLit.has(i)) {
+        const g = this.furnaceGlows[i];
+        g.setScale(0.68 + Math.sin(this.time.now * 0.006 + i) * 0.06);
+      }
+    }
+    void dt;
+  }
+
+  private spawnSteamBurst(x: number, floorY: number) {
+    for (let i = 0; i < 12; i++) {
+      const sx = x + (Math.random() - 0.5) * 28;
+      const img = this.add
+        .image(sx, floorY - Math.random() * 8, 'px')
+        .setTint(0xeef2f5)
+        .setAlpha(0.85)
+        .setScale(2.2 + Math.random() * 1.4)
+        .setDepth(6);
+      this.tweens.add({
+        targets: img,
+        y: floorY - 28 - Math.random() * 26,
+        scale: 4.2,
+        alpha: 0,
+        duration: 650 + Math.random() * 450,
+        ease: 'Quad.easeOut',
+        onComplete: () => img.destroy(),
+      });
+    }
   }
 
   private togglePause() {
@@ -124,17 +282,40 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onWorldDied(deaths: number) {
-    // 死亡碎片粒子与震屏由 LevelWorld.kill() 统一触发（编辑器试玩共用同一表现）
+    this.storyBar?.onDeath();
     this.events.emit('game:died', deaths);
   }
 
   private onWorldWin(ms: number, deaths: number, coins: number, totalCoins: number) {
     if (this.state !== 'playing') return;
     this.state = 'win';
+    this.storyBar?.onWin();
     Audio.duckBgm(true);
     if (!this.isInfinity) {
-      Save.recordLevel(this.level.id, ms, deaths, coins, totalCoins);
+      const story = getStoryById(this.level.id);
+      const starEval = story ? evaluateStars(story.stars, { ms, deaths, coins, totalCoins }) : undefined;
+      Save.recordLevel(this.level.id, ms, deaths, coins, totalCoins, starEval);
       Save.unlock(this.level.index + 1);
+
+      if (this.level.id === 'tide-of-dawn-gate') {
+        // 触 E 撞响信号铃三声（三处铜管同闻）+ 屏幕暖金晨光渐亮
+        for (const delay of [0, 300, 600]) {
+          this.time.delayedCall(delay, () => Audio.sfx('checkpoint'));
+        }
+        const z = this.cam.zoom;
+        const warm = this.add
+          .rectangle(0, 0, this.cam.width / z + 20, this.cam.height / z + 20, 0xffd27a)
+          .setOrigin(0, 0)
+          .setScrollFactor(0, 0)
+          .setAlpha(0)
+          .setDepth(90);
+        this.tweens.add({
+          targets: warm,
+          alpha: 0.2,
+          duration: 1600,
+          ease: 'Sine.easeInOut',
+        });
+      }
     }
     this.events.emit('game:win', {
       levelId: this.level.id,
@@ -153,6 +334,10 @@ export class GameScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 1 / 30);
     this.backdrop?.update(dt);
     this.world?.updateVisualOnly(dt);
+    if (Save.data.equippedSkinId !== this.equippedSkinCache) {
+      this.equippedSkinCache = Save.data.equippedSkinId;
+      this.world?.setTrailColor(equippedTrailColor(this.equippedSkinCache));
+    }
     if (this.state !== 'playing') return;
     this.world.update(dt, {
       onDied: (deaths) => this.onWorldDied(deaths),
@@ -161,5 +346,7 @@ export class GameScene extends Phaser.Scene {
         this.events.emit('game:tick', { ms, deaths, coins, totalCoins });
       },
     });
+    this.storyBar?.update(dt);
+    this.updateStoryTriggers(dt);
   }
 }
