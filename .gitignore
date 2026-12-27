@@ -2,6 +2,9 @@
 node_modules/
 dist/
 
+# 用户上传的临时素材（可能超过 GitHub 100MB 限制，禁止入库）
+.uploads/
+
 # 日志
 *.log
 
