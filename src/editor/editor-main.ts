@@ -338,7 +338,8 @@ function bindGenPanel() {
     const w = Math.max(48, parseInt(width.value, 10) || 240);
     const seedRaw = seed.value.trim();
     const s = seedRaw === '' ? undefined : parseInt(seedRaw, 10);
-    const t = theme.value as 'forest' | 'cave' | 'sky';
+    const t = theme.value as 'forest' | 'cave' | 'sky' | '';
+    const pickedTheme = t || (['forest', 'cave', 'sky'] as const)[Math.floor(Math.random() * 3)];
 
     const res = generateMap({ difficulty: d, width: w, seed: s });
     if (!res) {
@@ -348,7 +349,7 @@ function bindGenPanel() {
       return;
     }
     setRows(res.rows);
-    setMeta({ id: res.id, name: res.name, hint: res.hint, theme: t });
+    setMeta({ id: res.id, name: res.name, hint: res.hint, theme: pickedTheme });
 
     const sim = res.simulate
       ? res.botOk
@@ -357,7 +358,7 @@ function bindGenPanel() {
       : '仿真：未运行';
     result.className = 'panel-box ok';
     result.innerHTML =
-      `✓ ${res.height}×${res.width} 种子=${res.seed}<br/>` +
+      `✓ ${res.height}×${res.width} 种子=${res.seed} 主题=${pickedTheme}<br/>` +
       `高差 ${res.verticalSpan} 格｜冲刺坑 ${res.dashGaps} 个｜最长平段 ${res.maxFlat} 格<br/>` +
       `${sim}${res.routeOk ? '｜路线可达' : '｜路线未覆盖'}`;
     toast(`已生成「${res.name}」（种子 ${res.seed}），可继续编辑 / 试玩 / 保存`, 'success');

@@ -35,8 +35,15 @@ const STEP_UP_MAX = 2;
 const STEP_DOWN_MAX = 8;
 /** 终点前的安全跑道宽度（格） */
 const SAFE_W = 6;
-/** 终局区总宽（格） */
-const FINALE_W = 56;
+/** 终局区最大宽度（格）；窄图按比例缩小，避免 80 宽时终局吃掉整张图 */
+const FINALE_MAX_W = 56;
+/** 终局区占图宽比例（240 宽时取上限 56） */
+const FINALE_RATIO = 0.28;
+
+/** 终局区宽度：宽图固定 56，窄图按比例缩到 24 */
+function finaleWidthOf(width: number): number {
+  return Math.min(FINALE_MAX_W, Math.max(24, Math.round(width * FINALE_RATIO)));
+}
 
 export interface GenOptions {
   /** 难度系数 0.05~1.0；默认 0.5 */
@@ -160,6 +167,8 @@ interface Seg {
   x0: number;
   x1: number;
   row: number;
+  /** 平台表面瓦片：默认实心 #，浮岛可用单向平台 = */
+  surf?: '#' | '=';
 }
 interface Link {
   kind: 'gap' | 'dashGap' | 'step';
@@ -177,6 +186,8 @@ interface Layout {
   links: Link[];
   /** 该段是否属于终局挑战/安全区（不放随机机关） */
   finaleFrom: number;
+  /** 地形基调：爬升 / 下潜 / 起伏（影响台阶方向偏好） */
+  profile: 'climb' | 'descent' | 'wave';
 }
 
 interface Placed {
@@ -188,12 +199,19 @@ interface Placed {
 function generateLayout(rng: () => number, p: GenParams, width: number): Layout {
   const segs: Seg[] = [];
   const links: Link[] = [];
+  const finaleW = finaleWidthOf(width);
+  // 起始高度小幅随机（19~24 行），避免每张图都从同一行起跳
+  let row = clamp(ROW_START + randInt(rng, -3, 2), ROW_MIN + 4, ROW_MAX - 4);
   let x = 0;
-  let row = ROW_START;
 
-  const pushRun = (len: number) => {
+  // 地形基调：爬升 / 下潜 / 起伏，直接改变台阶方向概率
+  const profileRoll = rng();
+  const profile: Layout['profile'] = profileRoll < 0.34 ? 'climb' : profileRoll < 0.67 ? 'descent' : 'wave';
+  const upBias = profile === 'climb' ? 0.72 : profile === 'descent' ? 0.28 : 0.5;
+
+  const pushRun = (len: number, surf: '#' | '=' = '#') => {
     const x1 = Math.min(x + Math.max(1, len) - 1, width - 1);
-    segs.push({ x0: x, x1, row });
+    segs.push({ x0: x, x1, row, surf });
     x = x1 + 1;
   };
   const pushGap = (w: number, kind: 'gap' | 'dashGap', toRow = row) => {
@@ -225,8 +243,10 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
   pushRun(randInt(rng, 10, 15));
 
   // 2) 爬升块：每段上抬 2 行，难度越高爬得越高（保证垂直跨度）
+  //    窄图要留出填充/终局空间，爬升段数收窄
   if (p.diff >= 0.25) {
-    const steps = p.diff >= 0.8 ? 5 : p.diff >= 0.6 ? 4 : p.diff >= 0.4 ? 3 : 2;
+    const baseSteps = p.diff >= 0.8 ? 5 : p.diff >= 0.6 ? 4 : p.diff >= 0.4 ? 3 : 2;
+    const steps = width < 140 ? Math.min(baseSteps, 2) : baseSteps;
     for (let i = 0; i < steps; i++) {
       if (row - STEP_UP_MAX < ROW_MIN) break;
       pushStep(-STEP_UP_MAX);
@@ -236,13 +256,16 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
 
   // 3) 主填充：在终局区之前
   let forcedDropDone = false;
-  while (x < width - FINALE_W - 6) {
-    const remaining = width - FINALE_W - x;
+  const chasmRate = p.chasmChance * (profile === 'descent' ? 1.5 : profile === 'climb' ? 0.6 : 1);
+  // 窄图的冲刺坑不需要 30 格窗口，否则填充区根本放不下
+  const dashRoom = width < 140 ? 24 : 30;
+  while (x < width - finaleW - 6) {
+    const remaining = width - finaleW - x;
     if (remaining < 18) break;
     const r = rng();
 
     // 首个填充特征强制一次峡谷（制造向下跨度，避免一直往上堆）
-    if (!forcedDropDone && p.diff >= 0.6 && remaining > 26) {
+    if (!forcedDropDone && p.diff >= 0.6 && remaining > 26 && ROW_MAX - row >= 4) {
       forcedDropDone = true;
       const drop = randInt(rng, 4, Math.min(STEP_DOWN_MAX, ROW_MAX - row));
       if (drop >= 3) {
@@ -254,7 +277,7 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
     }
 
     // 冲刺坑
-    if (p.dashGapMax > 0 && r < p.dashGapChance && remaining > 30) {
+    if (p.dashGapMax > 0 && r < p.dashGapChance && remaining > dashRoom) {
       const w = randInt(rng, Math.max(7, p.dashGapMax - 2), p.dashGapMax);
       pushGap(w, 'dashGap');
       pushRun(randInt(rng, 7, 10));
@@ -262,7 +285,7 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
     }
 
     // 峡谷：宽坑 + 落低
-    if (r < p.dashGapChance + p.chasmChance && remaining > 24) {
+    if (r < p.dashGapChance + chasmRate && remaining > 24 && ROW_MAX - row >= 4) {
       const drop = randInt(rng, 3, Math.min(STEP_DOWN_MAX, ROW_MAX - row));
       if (drop >= 3) {
         pushGap(randInt(rng, 2, Math.min(5, p.maxGap)), 'gap', row + drop);
@@ -271,12 +294,18 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
       }
     }
 
-    // 浮岛：2~3 个窄岛，落点很窄（0.5+ 才出现）
-    if (p.islandsChance > 0 && rng() < p.islandsChance && remaining > 26) {
+    // 浮岛：2~3 个窄单向平台，高度小幅漂移（0.5+ 才出现；窄图提高概率）
+    const islandP = p.islandsChance * (width < 120 ? 2 : 1);
+    if (islandP > 0 && rng() < islandP && remaining > 26) {
       const n = randInt(rng, 2, 3);
       for (let i = 0; i < n; i++) {
-        pushGap(randInt(rng, 3, Math.max(3, Math.min(JUMP_GAP, p.maxGap + 1))), 'gap');
-        pushRun(randInt(rng, 2, 4));
+        const drift = randInt(rng, -1, 1);
+        pushGap(
+          randInt(rng, 2, Math.max(2, Math.min(JUMP_GAP, p.maxGap + 1))),
+          'gap',
+          clamp(row + drift, ROW_MIN, ROW_MAX),
+        );
+        pushRun(randInt(rng, 2, 4), '=');
       }
       pushRun(randInt(rng, 6, 9));
       continue;
@@ -289,10 +318,10 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
       continue;
     }
 
-    // 台阶 / 塔
+    // 台阶 / 塔（方向偏好由地形基调决定；两端到头时只允许反方向，避免行号越界）
     const upMax = Math.min(STEP_UP_MAX, row - ROW_MIN);
-    const downMax = Math.min(STEP_DOWN_MAX, ROW_MAX - row);
-    const up = upMax > 0 && (downMax === 0 || rng() < 0.5);
+    const downMax = Math.min(STEP_DOWN_MAX, Math.max(0, ROW_MAX - row));
+    const up = upMax > 0 && (downMax === 0 || rng() < upBias);
     const delta = randInt(rng, 1, up ? upMax : Math.max(1, downMax));
     pushStep(up ? -delta : delta);
     pushRun(randInt(rng, 8, 12));
@@ -334,7 +363,7 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
   // 5) 安全跑道（与挑战落地段同高）
   if (x < width) pushRun(width - x);
 
-  return { segs, links, finaleFrom };
+  return { segs, links, finaleFrom, profile };
 }
 
 // ---------- 网格渲染 ----------
@@ -357,13 +386,99 @@ function put(g: string[][], x: number, y: number, ch: string): boolean {
   return true;
 }
 
+/** 该格是否为空（越界视为不空） */
+function isEmpty(g: string[][], x: number, y: number): boolean {
+  return y >= 0 && y < GEN_ROWS && x >= 0 && x < g[0].length && g[y][x] === '.';
+}
+
+/**
+ * 装饰性机关：让生成图不再只有 `#` + 坑 + 尖刺。
+ *  - 高空单向平台（`=`）+ 弹跳板 `B`：可选奖金路线，不占主线
+ *  - 加速带 `>`：只放在“后面是 ≤6 格普通坑”的段尾，避免把 bot 送进深坑
+ *  - 移动平台 `M/m`：横在普通坑上方的高空，作为可选吃金币路线
+ *
+ * 全部只写空格；失败就跳过，不影响主线结构/理论校验。
+ */
+function decorate(
+  g: string[][],
+  layout: Layout,
+  rng: () => number,
+  p: GenParams,
+  width: number,
+  placed: Placed,
+) {
+  const safeStart = width - SAFE_W;
+  let isles = 0;
+  let boosts = 0;
+  let movers = 0;
+  const maxIsles = p.diff >= 0.5 ? 2 : 1;
+  // 窄图段落少，机关概率相应提高，保证“每张图都有点不一样的东西”
+  const narrow = width < 120;
+  const isleChance = narrow ? 0.55 : 0.35;
+  const boostChance = narrow ? 0.45 : 0.32;
+  const moverChance = narrow ? 0.42 : 0.28;
+
+  for (let i = 1; i < layout.finaleFrom; i++) {
+    const seg = layout.segs[i];
+    if (seg.surf === '=') continue;
+    if (seg.x1 >= safeStart - 2) continue;
+    if (placed.corridors.some((c) => c.seg === seg)) continue;
+    const segW = seg.x1 - seg.x0 + 1;
+    const surfRow = seg.row - 1;
+
+    // 高空弹跳小岛：3~5 格单向平台，中间一格弹跳板，上面撒金币
+    if (isles < maxIsles && segW >= (narrow ? 8 : 10) && rng() < isleChance) {
+      const skyW = randInt(rng, 3, 5);
+      const skyRow = seg.row - 5 - randInt(rng, 0, 1);
+      const sx0 = randInt(rng, seg.x0 + 1, Math.max(seg.x0 + 1, seg.x1 - skyW));
+      let ok = skyRow >= 3;
+      for (let x = sx0; x < sx0 + skyW && ok; x++) {
+        for (let y = skyRow - 2; y <= skyRow; y++) if (!isEmpty(g, x, y)) ok = false;
+      }
+      if (ok) {
+        for (let x = sx0; x < sx0 + skyW; x++) g[skyRow][x] = '=';
+        g[skyRow - 1][sx0 + Math.floor(skyW / 2)] = 'B';
+        for (let x = sx0; x < sx0 + skyW; x += 2) put(g, x, skyRow - 2, 'o');
+        isles++;
+      }
+    }
+
+    // 加速带：仅当本段后接 ≤6 格普通坑（方向向右，与主线推进一致）
+    if (boosts < 3 && segW >= 8 && rng() < boostChance) {
+      const nextGap = layout.links.find((l) => l.left === i && l.kind === 'gap' && l.w <= 6);
+      const bx = seg.x1 - 1;
+      if (nextGap && bx - 1 > seg.x0 && isEmpty(g, bx, surfRow) && isEmpty(g, bx - 1, surfRow)) {
+        g[surfRow][bx] = '>';
+        g[surfRow][bx - 1] = '>';
+        boosts++;
+      }
+    }
+  }
+
+  // 移动平台：普通坑上方 4 行的高空，可选路线
+  for (const link of layout.links) {
+    if (movers >= 3 || link.kind !== 'gap' || link.w < 3) continue;
+    if (rng() >= moverChance) continue;
+    const left = layout.segs[link.left];
+    const right = layout.segs[link.right];
+    if (!left || !right) continue;
+    const cx = left.x1 + 1 + Math.floor(link.w / 2);
+    const my = Math.min(left.row, right.row) - 4;
+    if (my < 3 || !isEmpty(g, cx, my) || !isEmpty(g, cx, my - 1)) continue;
+    g[my][cx] = rng() < 0.5 ? 'M' : 'm';
+    for (let d = 1; d <= 3; d++) put(g, cx, my - d, 'o');
+    movers++;
+  }
+}
+
 function renderGrid(layout: Layout, rng: () => number, p: GenParams, width: number) {
   const g = newGrid(width);
   const placed: Placed = { spikes: [], corridors: [] };
 
-  // 1) 平台带
+  // 1) 平台带（浮岛段用单向平台，让生成图不再只有实心方块）
   for (const seg of layout.segs) {
-    for (let x = seg.x0; x <= seg.x1; x++) g[seg.row][x] = '#';
+    const surf = seg.surf ?? '#';
+    for (let x = seg.x0; x <= seg.x1; x++) g[seg.row][x] = surf;
   }
 
   // 2) 低天花板走廊：平台上方 3 行铺顶（净空 2 行），两端各留 2 格开口
@@ -389,6 +504,9 @@ function renderGrid(layout: Layout, rng: () => number, p: GenParams, width: numb
   put(g, width - 2, last.row - 1, 'E');
 
   const safeStart = width - SAFE_W;
+
+  // 2.5) 装饰性机关（高空单向平台 + 弹跳板 / 加速带 / 移动平台），不改变主线结构
+  decorate(g, layout, rng, p, width, placed);
 
   // 2) 段内机关（不进终局区）
   for (let i = 0; i < layout.segs.length; i++) {
@@ -550,17 +668,20 @@ function theoreticalCheck(layout: Layout, p: GenParams, placed: Placed, width: n
   return issues;
 }
 
-/** 难度门禁：不满足直接换种子（这是“1.0 还是很简单”的硬约束） */
-function difficultyGates(diff: number, span: number, dashGaps: number, maxFlat: number): string[] {
+/** 难度门禁：不满足直接换种子（这是“1.0 还是很简单”的硬约束）。
+ *  窄图（<160 列）按比例放宽高差/冲刺坑要求，否则 80 宽的无限模式永远过不了。 */
+function difficultyGates(diff: number, span: number, dashGaps: number, maxFlat: number, width = 240): string[] {
   const issues: string[] = [];
+  const spanScale = Math.min(1, width / 160);
+  const needSpan = (v: number) => Math.max(3, Math.round(v * spanScale));
   if (diff >= 0.9) {
-    if (span < 10) issues.push(`高差 ${span} < 10（0.9+ 需要明显垂直跨度）`);
-    if (dashGaps < 2) issues.push(`冲刺坑 ${dashGaps} < 2`);
+    if (span < needSpan(10)) issues.push(`高差 ${span} < ${needSpan(10)}（0.9+ 需要明显垂直跨度）`);
+    if (width >= 140 && dashGaps < 2) issues.push(`冲刺坑 ${dashGaps} < 2`);
     if (maxFlat > 24) issues.push(`最长平段 ${maxFlat} > 24`);
   } else if (diff >= 0.75) {
-    if (dashGaps < 1) issues.push('0.75+ 至少 1 个 7~9 格冲刺坑');
+    if (width >= 140 && dashGaps < 1) issues.push('0.75+ 至少 1 个 7~9 格冲刺坑');
   } else if (diff >= 0.7) {
-    if (span < 8) issues.push(`高差 ${span} < 8`);
+    if (span < needSpan(8)) issues.push(`高差 ${span} < ${needSpan(8)}`);
   }
   return issues;
 }
@@ -599,7 +720,7 @@ export function generateMap(opts: GenOptions = {}): GenResult | null {
     const span = verticalSpanOf(layout);
     const dashGaps = layout.links.filter((l) => l.kind === 'dashGap').length;
     const maxFlat = maxFlatRun(rows, new Set(placed.corridors.map((c) => c.row)));
-    if (difficultyGates(diff, span, dashGaps, maxFlat).length > 0) continue;
+    if (difficultyGates(diff, span, dashGaps, maxFlat, width).length > 0) continue;
 
     const route = buildRouteGraph(rows, env);
     const routeOk = route.stats.eReachable;

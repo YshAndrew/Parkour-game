@@ -59,6 +59,8 @@ const CASES = [
 ];
 const PER_CASE = 10;
 const WIDTH = 240;
+/** 路线覆盖率下限：装饰性高空平台/移动平台不算主线，允许一定比例不参与可行路线 */
+const COV_MIN = 0.9;
 
 for (const c of CASES) {
   let okCount = 0;
@@ -88,15 +90,47 @@ for (const c of CASES) {
     avgSpan >= c.minSpan &&
     avgDash >= c.minDash &&
     maxFlat <= c.maxFlat &&
-    avgCov >= 0.95;
+    avgCov >= COV_MIN;
   ok(
     `难度 ${c.diff.toFixed(2)}`,
     pass,
     `生成 ${okCount}/${PER_CASE}｜路线 ${routeCount}/${PER_CASE}｜平均高差 ${avgSpan.toFixed(1)}（≥${c.minSpan}）｜` +
       `平均冲刺坑 ${avgDash.toFixed(1)}（≥${c.minDash}）｜最长平段 ${maxFlat}（≤${c.maxFlat}）｜` +
-      `覆盖率 ${(avgCov * 100).toFixed(1)}%（≥95%）`,
+      `覆盖率 ${(avgCov * 100).toFixed(1)}%（≥${COV_MIN * 100}%）`,
   );
 }
+
+// ---------- 生成多样性（无限模式宽 80） ----------
+console.log('\n== 生成多样性（宽 80、难度 0.50，无限模式口径） ==');
+const uniqueMaps = new Set();
+const kinds = new Set();
+const spans = new Set();
+let narrowOk = 0;
+let minViable = Infinity;
+for (let i = 0; i < 12; i++) {
+  const seed = 500 + i * 131;
+  const res = generateMap({ difficulty: 0.5, width: 80, seed, simulate: false });
+  if (!res) continue;
+  const v = validateGrid(res.rows);
+  const mm = measureMap(res.rows);
+  if (!v.ok || !mm.eReachable) continue;
+  narrowOk++;
+  minViable = Math.min(minViable, mm.viableTiles);
+  spans.add(mm.verticalSpan);
+  uniqueMaps.add(res.rows.join('\n'));
+  res.rows.forEach((row) =>
+    [...row].forEach((c) => {
+      if (c !== '.' && c !== '~') kinds.add(c);
+    }),
+  );
+}
+const hasMover = kinds.has('M') || kinds.has('m');
+const mechanisms = ['=', 'B', '>'].filter((c) => kinds.has(c)).length + (hasMover ? 1 : 0);
+ok('宽 80：12/12 结构通过且路线可达', narrowOk === 12, `${narrowOk}/12`);
+ok('宽 80：地图互不重复', uniqueMaps.size === narrowOk, `${uniqueMaps.size} 份唯一`);
+ok('宽 80：主线不再退化成空图', minViable >= 45, `最少可行格 ${minViable}`);
+ok('宽 80：出现 ≥3 类新增机关（= / B / > / M·m）', mechanisms >= 3, `瓦片 ${[...kinds].sort().join(' ')}`);
+ok('宽 80：地形高差有起伏差异', spans.size >= 2, `高差集合 ${[...spans].sort((a, b) => a - b).join(',')}`);
 
 console.log(failed === 0 ? '\n✓ 指标回归全部通过' : `\n✗ ${failed} 项指标不达标`);
 process.exit(failed ? 1 : 0);
