@@ -162,10 +162,13 @@ function updateRoute() {
     const editor = game.scene.getScene('editor') as EditorScene | null;
     editor?.setRoute(r, show);
     const okMsg = `绿 ${r.stats.viableTiles} 格（可站且能到 E）｜可达 ${r.stats.reachableTiles} 格｜平台段 ${r.stats.ledges}｜边 ${r.stats.edges}`;
+    const timing = r.stats.needsTiming
+      ? '<br/>⚠ 含移动平台：按 8 相位扫掠近似，落地相位需人工实机确认'
+      : '';
     panel.className = r.stats.eReachable ? 'panel-box ok' : 'panel-box bad';
     panel.innerHTML = r.stats.eReachable
-      ? `✓ 找到 S→E 路线<br/>${okMsg}`
-      : `⚠ 本算法未找到 S→E 路线（不代表绝对不可通关）<br/>${okMsg}`;
+      ? `✓ 找到 S→E 路线<br/>${okMsg}${timing}`
+      : `⚠ 本算法未找到 S→E 路线（不代表绝对不可通关）<br/>${okMsg}${timing}`;
   }, 0);
 }
 

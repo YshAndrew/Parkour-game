@@ -44,7 +44,7 @@ export interface Fan {
 const FRAMES = 96;
 const HOLDS = [1, 4, 8, 16, 28, 36];
 const DASH_DELAYS = [0, 8, 16, 24];
-const SPEEDS = [0, PLAYER.maxRunSpeed];
+const SPEEDS = [0, PLAYER.maxRunSpeed, Math.round(PLAYER.maxRunSpeed * PLAYER.boostMult)];
 
 /** 空世界：64×48 格足够容纳最远轨迹，且不会有任何墙/地面干扰 */
 const EMPTY_W = 64;

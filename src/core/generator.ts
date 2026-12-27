@@ -181,6 +181,8 @@ interface Layout {
 
 interface Placed {
   spikes: { x0: number; w: number }[];
+  /** 低天花板走廊（平台上方 2 格净空的实心顶） */
+  corridors: { x0: number; x1: number; row: number; seg: Seg }[];
 }
 
 function generateLayout(rng: () => number, p: GenParams, width: number): Layout {
@@ -357,11 +359,28 @@ function put(g: string[][], x: number, y: number, ch: string): boolean {
 
 function renderGrid(layout: Layout, rng: () => number, p: GenParams, width: number) {
   const g = newGrid(width);
-  const placed: Placed = { spikes: [] };
+  const placed: Placed = { spikes: [], corridors: [] };
 
   // 1) 平台带
   for (const seg of layout.segs) {
     for (let x = seg.x0; x <= seg.x1; x++) g[seg.row][x] = '#';
+  }
+
+  // 2) 低天花板走廊：平台上方 3 行铺顶（净空 2 行），两端各留 2 格开口
+  if (p.diff >= 0.45) {
+    for (let i = 1; i < layout.finaleFrom; i++) {
+      const seg = layout.segs[i];
+      const segW = seg.x1 - seg.x0 + 1;
+      const ceilRow = seg.row - 3;
+      if (segW < 12 || ceilRow < 2 || rng() >= 0.18) continue;
+      let ok = true;
+      for (let x = seg.x0 + 2; x <= seg.x1 - 2; x++) {
+        if (g[ceilRow][x] !== '.' || g[ceilRow - 1][x] !== '.') ok = false;
+      }
+      if (!ok) continue;
+      for (let x = seg.x0 + 2; x <= seg.x1 - 2; x++) g[ceilRow][x] = '#';
+      placed.corridors.push({ x0: seg.x0 + 2, x1: seg.x1 - 2, row: ceilRow, seg });
+    }
   }
 
   const first = layout.segs[0];
@@ -380,6 +399,17 @@ function renderGrid(layout: Layout, rng: () => number, p: GenParams, width: numb
 
     const objRow = seg.row - 1;
     const segW = seg.x1 - seg.x0 + 1;
+
+    // 低天花板走廊：只放贴地金币，不放尖刺/检查点（避免把净空 2 行的走廊堵死）
+    const corridor = placed.corridors.find((c) => c.seg === seg);
+    if (corridor) {
+      let cx = seg.x0 + 1;
+      while (cx <= seg.x1 - 1) {
+        put(g, cx, objRow, 'o');
+        cx += p.coinEvery;
+      }
+      continue;
+    }
 
     if (!isFinale && i % p.checkpointEvery === 0 && segW >= 6) {
       const cx = seg.x0 + Math.floor(segW / 2);
@@ -427,9 +457,10 @@ function renderGrid(layout: Layout, rng: () => number, p: GenParams, width: numb
 
 // ---------- 指标 ----------
 
-function maxFlatRun(rows: string[]): number {
+function maxFlatRun(rows: string[], skipRows?: Set<number>): number {
   let best = 0;
   for (let y = 0; y < LAVA_ROW; y++) {
+    if (skipRows?.has(y)) continue;
     let run = 0;
     for (let x = 0; x < rows[y].length; x++) {
       const solid = rows[y][x] === '#';
@@ -508,6 +539,14 @@ function theoreticalCheck(layout: Layout, p: GenParams, placed: Placed, width: n
     if (!lastSeg || x < lastSeg.x0 || x > lastSeg.x1) issues.push(`安全区 ${x} 不在平台上`);
   }
 
+  // 低天花板走廊：净空 2 行、两端各留 ≥2 格开口
+  for (const c of placed.corridors) {
+    const len = c.x1 - c.x0 + 1;
+    if (len < 6) issues.push(`低天花板走廊过短（${len} < 6）`);
+    if (c.x0 - c.seg.x0 < 2 || c.seg.x1 - c.x1 < 2) issues.push('走廊两端开口不足 2 格');
+    if (c.row !== c.seg.row - 3) issues.push('走廊净空不是 2 行');
+  }
+
   return issues;
 }
 
@@ -559,7 +598,7 @@ export function generateMap(opts: GenOptions = {}): GenResult | null {
 
     const span = verticalSpanOf(layout);
     const dashGaps = layout.links.filter((l) => l.kind === 'dashGap').length;
-    const maxFlat = maxFlatRun(rows);
+    const maxFlat = maxFlatRun(rows, new Set(placed.corridors.map((c) => c.row)));
     if (difficultyGates(diff, span, dashGaps, maxFlat).length > 0) continue;
 
     const route = buildRouteGraph(rows, env);
@@ -615,7 +654,7 @@ export function debugGenerate(diff = 1.0, width = 240, seed = 42) {
     issues: theoreticalCheck(layout, p, placed, width),
     span: verticalSpanOf(layout),
     dg: layout.links.filter((l) => l.kind === 'dashGap').length,
-    mf: maxFlatRun(rows),
+    mf: maxFlatRun(rows, new Set(placed.corridors.map((c) => c.row))),
     routeOk: route.stats.eReachable,
     ledges: route.stats.ledges,
     edges: route.stats.edges,

@@ -85,6 +85,32 @@ for (const up of [3, 4]) {
   const r = buildRouteGraph(flat(240, 32), DEFAULT_ENV);
   ok('240×32 平地：路线计算不崩', r.stats.eReachable && r.stats.viableTiles > 0);
 }
+{
+  // 移动平台电梯：左侧地面 row19、右侧平台 row12，中间 10 格深坑只有一根垂直平台 m
+  const g = blank(40, 24);
+  for (let x = 0; x < 14; x++) for (let y = 19; y < 24; y++) g[y][x] = '#';
+  for (let x = 24; x < 40; x++) g[12][x] = '#';
+  g[17][20] = 'm';
+  g[17][21] = 'm';
+  g[18][1] = 'S';
+  g[11][38] = 'E';
+  const noMover = rows(g).map((r, y) => (y === 17 ? r.replace(/m/g, '.') : r));
+  ok('移动平台：拆掉平台后不可过（对照组）', !buildRouteGraph(noMover).stats.eReachable);
+  const r = buildRouteGraph(rows(g));
+  ok('移动平台：垂直升降可上到右侧平台', r.stats.eReachable && r.stats.needsTiming);
+}
+{
+  // 加速带：11 格坑，只有踩加速带才能过
+  const g = blank(44, 18);
+  for (let x = 0; x < 44; x++) g[13][x] = '#';
+  for (let x = 20; x < 31; x++) g[13][x] = '.';
+  for (let x = 18; x < 20; x++) g[12][x] = '>';
+  g[12][1] = 'S';
+  g[12][42] = 'E';
+  const noBoost = rows(g).map((r, y) => (y === 12 ? r.replace(/>/g, '.') : r));
+  ok('加速带：去掉后 11 格坑不可过（对照组）', !buildRouteGraph(noBoost).stats.eReachable);
+  ok('加速带：踩带后可通过 11 格坑', buildRouteGraph(rows(g)).stats.eReachable);
+}
 
 console.log(failed === 0 ? '\n✓ 路线夹具全部通过' : `\n✗ ${failed} 项失败`);
 process.exit(failed ? 1 : 0);

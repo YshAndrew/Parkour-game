@@ -21,6 +21,7 @@ import { getFans } from './capabilities.ts';
 import type { Fan } from './capabilities.ts';
 import {
   exitTriggerRect,
+  isBoost,
   isFooting,
   isHazard,
   isMoving,
@@ -32,6 +33,12 @@ import {
 
 /** 落脚容差（px）：允许脚底在支撑顶面以上 4px 时“擦住”平台边缘 */
 const LAND_TOL = 4;
+
+/** 移动平台参数（与 LevelWorld.Mover 对齐：摆幅 32px、角速度 1.6rad/s、宽 40px） */
+const MOVER_RANGE = 32;
+const MOVER_W = 40;
+/** 采样相位：sin 摆幅按 8 相位取样并吸附到 16px 网格 */
+const MOVER_PHASES = 8;
 
 export interface RouteStats {
   ledges: number;
@@ -81,6 +88,8 @@ function traceEdge(
   ctx: {
     at: (x: number, y: number) => string;
     stand: (x: number, y: number) => boolean;
+    /** 该格是否是支撑面（静态 #/=/B 或移动平台扫过的位置） */
+    footing: (x: number, y: number) => boolean;
     width: number;
     height: number;
   },
@@ -125,7 +134,7 @@ function traceEdge(
       const rFrom = Math.floor(prevFeetY / TILE);
       const rTo = Math.floor((feetY + LAND_TOL) / TILE);
       for (let r = rFrom; r <= rTo; r++) {
-        if (!isFooting(ctx.at(feetTileX, r))) continue;
+        if (!ctx.footing(feetTileX, r)) continue;
         const top = r * TILE;
         if (prevFeetY <= top + LAND_TOL && feetY >= top) {
           if (ctx.stand(feetTileX, r - 1)) {
@@ -156,14 +165,71 @@ export function buildRouteGraph(rows: string[], env: PhysicsEnv = DEFAULT_ENV): 
 
   const at = (x: number, y: number) => tileAt(rows, x, y);
   const standCache = new Int8Array(N).fill(-1);
-  const stand = (x: number, y: number): boolean => {
+  const standStatic = (x: number, y: number): boolean => {
     if (x < 0 || x >= width || y < 0 || y >= height) return false;
     const i = y * width + x;
     if (standCache[i] < 0) standCache[i] = standable(at, x, y) ? 1 : 0;
     return standCache[i] === 1;
   };
 
-  const ctx = { at, stand, width, height };
+  // ---------- 移动平台：把 sin 摆动按 8 相位吸附到 16px 网格 ----------
+  // 说明：玩家可以在平台/落点上等待任意相位，所以把“平台扫过的每个位置”都当作
+  // 可站立格，并把同一平台的各相位位置串成“乘坐边”。这忽略了跳跃落地瞬间的相位
+  // 匹配（乐观），但不会凭空造出平台不存在的位置；stats.needsTiming 会标记该图
+  // 含计时依赖，编辑器据此提示“需人工确认”。
+  const dynFoot = new Uint8Array(N);
+  const dynStand = new Uint8Array(N);
+  const rideLinks: Array<[number, number]> = [];
+  let moverCount = 0;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const ch = at(x, y);
+      if (!isMoving(ch)) continue;
+      moverCount++;
+      const axisX = ch === 'M';
+      const centerX = x * TILE + TILE / 2;
+      const centerY = y * TILE + TILE / 2;
+      const chain: number[] = [];
+      for (let k = 0; k < MOVER_PHASES; k++) {
+        const off = Math.round(Math.sin((k / MOVER_PHASES) * Math.PI * 2) * (MOVER_RANGE / TILE)) * TILE;
+        const cx = axisX ? centerX + off : centerX;
+        const cy = axisX ? centerY : centerY + off;
+        const top = cy - TILE / 2;
+        const left = cx - MOVER_W / 2;
+        const right = cx + MOVER_W / 2;
+        const supRow = Math.floor(top / TILE);
+        const standRow = supRow - 1;
+        const tx0 = Math.floor(left / TILE);
+        const tx1 = Math.floor((right - 0.01) / TILE);
+        for (let tx = Math.max(0, tx0); tx <= Math.min(width - 1, tx1); tx++) {
+          if (supRow >= 0 && supRow < height) dynFoot[supRow * width + tx] = 1;
+          if (standRow < 0 || standRow >= height) continue;
+          const here = at(tx, standRow);
+          if (isSolid(here) || isHazard(here) || isSolid(at(tx, standRow - 1))) continue;
+          dynStand[standRow * width + tx] = 1;
+        }
+        // 平台中心的站立格（用于乘坐链）
+        const stx = Math.floor(cx / TILE);
+        if (standRow >= 0 && standRow < height && stx >= 0 && stx < width) {
+          chain.push(standRow * width + stx);
+        }
+      }
+      for (let k = 0; k + 1 < chain.length; k++) rideLinks.push([chain[k], chain[k + 1]]);
+    }
+  }
+
+  const stand = (x: number, y: number): boolean => {
+    if (x < 0 || x >= width || y < 0 || y >= height) return false;
+    if (standStatic(x, y)) return true;
+    return dynStand[y * width + x] === 1;
+  };
+  const footing = (x: number, y: number): boolean => {
+    if (x < 0 || x >= width || y < 0 || y >= height) return false;
+    return isFooting(at(x, y)) || dynFoot[y * width + x] === 1;
+  };
+
+  const ctx = { at, stand, footing, width, height };
   const fans = getFans(env);
 
   const reachable = new Uint8Array(N);
@@ -185,19 +251,29 @@ export function buildRouteGraph(rows: string[], env: PhysicsEnv = DEFAULT_ENV): 
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (isMoving(at(x, y))) needsTiming = true;
       if (!stand(x, y)) continue;
       const from = y * width + x;
       // 走路：左右相邻可站立格
       if (stand(x - 1, y)) addEdge(from, from - 1);
       if (stand(x + 1, y)) addEdge(from, from + 1);
-      // 跳跃 / 掉落 / 弹跳
+      // 跳跃 / 掉落 / 弹跳；高速 Fan 只在方向一致的加速带上启用
+      const here = at(x, y);
       for (const fan of fans) {
+        if (fan.speed > PLAYER.maxRunSpeed) {
+          const boosted = isBoost(here) && ((here === '>' && fan.dir === 1) || (here === '<' && fan.dir === -1));
+          if (!boosted) continue;
+        }
         const land = traceEdge(fan, x, y, ctx);
         if (land) addEdge(from, land.y * width + land.x);
       }
     }
   }
+  // 乘坐边：同一移动平台的各相位位置互通（玩家可在平台上等待/乘坐）
+  for (const [a, b] of rideLinks) {
+    addEdge(a, b);
+    addEdge(b, a);
+  }
+  needsTiming = needsTiming || moverCount > 0;
 
   // 平台段数量（连续可站立格）
   for (let y = 0; y < height; y++) {

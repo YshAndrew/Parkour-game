@@ -257,12 +257,15 @@ export class Platformer {
     // ---------- 水平 ----------
     const accel = b.onGround ? PLAYER.runAccel : PLAYER.runAccel * PLAYER.airAccelMult;
     const decel = b.onGround ? PLAYER.runDecel : PLAYER.runDecel * PLAYER.airDecelMult;
+    // 加速带 / 动量：控制器只负责“加速到上限”，不得把已有的超额速度夹回 210。
+    // 否则 336px/s 的加速带在离带第一帧就被压回 210，等于完全无效（P3 修复）。
+    const speedCap = Math.max(PLAYER.maxRunSpeed, Math.abs(b.vx));
 
     if (input.left && !input.right) {
-      b.vx = Math.max(b.vx - accel * dt, -PLAYER.maxRunSpeed);
+      b.vx = Math.max(b.vx - accel * dt, -speedCap);
       this.facing = -1;
     } else if (input.right && !input.left) {
-      b.vx = Math.min(b.vx + accel * dt, PLAYER.maxRunSpeed);
+      b.vx = Math.min(b.vx + accel * dt, speedCap);
       this.facing = 1;
     } else {
       const d = decel * dt;
