@@ -252,38 +252,42 @@ export function generateMap(opts?: GenOptions): GenResult | null;
 
 ### 5.2 布局模型（分段变高）与 `renderGrid` 放置规则
 
-- **Seg** `{ x0, x1, row }`，平台带高度 `row ∈ [9, 13]`（`ROW_MIN/ROW_MAX`），起始段 `ROW_START = 11`；岩浆 `LAVA_ROW = 15`、基岩 `BASE_ROW = 16`（`y=16/17`），`GEN_ROWS = 18`。
-- **Conn 两种连接**：
-  - **同高坑 gap**：仅限同高度段之间，宽 `1..maxGap`（≤ `JUMP_GAP=6`，跑跳必可过）；
-  - **台阶 step**：相邻列无水平间隙，上 ≤ `STEP_UP_MAX(2)` / 下 ≤ `STEP_DOWN_MAX(3)`（单跳顶点≈3.05 格）；`stepChance = 0.2 + 0.35*difficulty`，`stepBudget = 6` 防连续锯齿。
+- **Seg** `{ x0, x1, row, surf? }`，平台带高度 `row ∈ [6, 26]`（`ROW_MIN/ROW_MAX`），起始段默认 `ROW_START = 22` 且每张图在 19~24 随机；岩浆 `LAVA_ROW = 29`、基岩 `BASE_ROW = 30`（`y=30/31`），`GEN_ROWS = 32`。`surf` 缺省 `#`，浮岛段用 `=`。
+- **连接类型**：
+  - **同高/落差坑 gap**：宽 `1..maxGap`（≤ `JUMP_GAP=6`，跑跳必可过）；峡谷带 3~8 行落差；
+  - **冲刺坑 dashGap**：宽 7~9，**前一段必须有 ≥8 格助跑**，右侧落脚 ≥5 格；
+  - **台阶 step**：相邻列无水平间隙，上 ≤ `STEP_UP_MAX(2)` / 下 ≤ `STEP_DOWN_MAX(8)`；
+  - **台阶与峡谷方向受每张图的 `profile`（climb/descent/wave）影响**。
 - **布局不变式**（构造即保证、`theoreticalCheck` 复查）：
   - 坑后 / 台阶后平台宽 ≥ 8 格；首段 ≥ 10 格、收尾段 ≥ 12 格；
-  - 循环前置空间检查（`remaining <= 14` 收尾，坑分支检查剩余宽度足够再放坑）——**不会留下尾部窄平台段**（v2 修过的 bug，勿回退）。
+  - 循环前置空间检查（`remaining` 不足收尾）——**不会留下尾部窄平台段**（v2 修过的 bug，勿回退）；
+  - **终局安全区只留 2 格**（`SAFE_W=2`），到地图右边缘即进 E，不再拖一段长平地。
 - **`renderGrid` 放置规则**：
-  - `S` / `E` 放首段/末段 `row - 1` 行，**`E` 固定最右列贴地**（避免 bot 冲刺/跳跃救援飞过中途触发窗）；
-  - 机关相对段高：出生/终点/检查点/尖刺/加速带在 `row-1`，金币在 `row-3`，坑上单向平台在 `row-2`、移动平台在 `row-3`；首段/收尾段保持纯净不放障碍机关；
+  - `S` / `E` 放首段/末段 `row - 1` 行，`E` 固定在倒数第 2 列贴地；
+  - 机关相对段高：出生/终点/检查点/尖刺/加速带/弹跳板在 `row-1`，金币在 `row-2/-3`，高空单向小岛在 `row-5/-6`，移动平台在坑上方 `row-4`；
   - 检查点 `C`：非首尾段、`i % checkpointEvery === 0` 时段中央；
-  - 弹跳板 `B`：避开检查点段，要求 `bx + BOUNCE_RANGE(10)` 仍在段内（水平射程 10 格落回本段平台带）；
-  - 尖刺 `^`：非首尾段、段宽 ≥ `runway*2 + 2`；组宽 1..min(spikeW, 段宽-2*runway)，前后留 `runway` 平地，逐格不覆盖已有机关；
-  - 加速带 `>`：坑前段末尾 2~3 格；
-  - **高空金币奖励路线**：`bonusChance = 0.25`（仅 `difficulty >= 0.5`），段上方 `row-5` 放 3~4 格单向平台 + 2 枚金币（跳+上冲可达）；含弹跳板段不放，`row-5 < 2` 跳过。
-- **关键常量**：`JUMP_GAP=6`、`SPIKE_MAX_W=4`、`BOUNCE_RANGE=10`、`STEP_UP_MAX=2`、`STEP_DOWN_MAX=3`、`ROW_MIN/MAX/START = 9/13/11`。改手感常量时与 `config.ts` 同步核对。
+  - 尖刺 `^`：非首尾段、段宽 ≥ `runway*2 + 2`，前后留 `runway` 平地；
+  - 加速带 `>`：段尾 2 格，且仅当后接 ≤6 格普通坑；
+  - 高空弹跳小岛：段上方 3~5 格 `=` + 中间 `B` + 金币，纯可选路线；
+  - 移动平台 `M/m`：普通坑上方 4 行，配金币，纯可选路线。
+- **关键常量**：`JUMP_GAP=6`、`DASH_GAP=9`、`SPIKE_MAX_W=4`、`BOUNCE_RANGE=10`、`STEP_UP_MAX=2`、`STEP_DOWN_MAX=8`、`ROW_MIN/MAX/START = 6/26/22`、`SAFE_W=2`。改手感常量时与 `config.ts` 同步核对。
 
-### 5.3 难度参数映射 `difficultyParams(d)`（难度高 = 冗余低）
+### 5.3 难度参数映射 `difficultyParams(d, intensity=0)`（难度高 = 冗余低）
 
 | 参数 | 映射 | 说明 |
 | --- | --- | --- |
-| `maxGap` 坑宽上限 | `round(lerp(1,6,d))` | 1→6 格 |
+| `maxGap` 坑宽上限 | `round(lerp(2,6,d))` | 2→6 格 |
+| `dashGapMax` / `dashGapChance` | d≥0.75：7~9 格；概率 `0.2→0.45` | `intensity` 最多再 +0.25 概率 |
 | `spikeW` 尖刺组宽上限 | d<0.3→1, <0.55→2, <0.8→3, 否则 4 | 4 = 可越上限 |
-| `spikeChance` 尖刺概率 | `0.12 + 0.55d` | |
-| `runway` 尖刺前后平地 | `max(3, 7 - round(4d))` | 7→3 格助跑 |
-| `onewayChance` 坑上单向平台 | `max(0, 0.4 - 0.3d)` | 低难度多 |
-| `bounceChance` 弹跳板 | d≥0.35: `0.12 + 0.25d`，否则 0 | |
-| `boostChance` 加速带 | d≥0.5: `0.2 + 0.25d`，否则 0 | |
-| `movingChance` 移动平台 | `max(0, 0.25 - 0.15d)` | 低难度多（可选路线） |
-| `coinEvery` 金币间隔 | `round(2 + 3d)` | 难度高金币稀 |
-| `checkpointEvery` 检查点 | `round(5 + 6d)` | 每 N 段一个 |
-| `stepChance` 台阶概率 | `0.2 + 0.35d` | 高难度垂直变化多 |
+| `spikeChance` 尖刺概率 | `0.15 + 0.5d + 0.2·intensity` | 上限 0.95 |
+| `runway` 尖刺前后平地 | `max(2, max(3, 6-round(3d)) - round(intensity))` | 高难度只留 2~3 格 |
+| `islandsChance` 浮岛 | d≥0.5：`0.08 + 0.12d + 0.06·intensity` | 窄图（<120）内部再 ×2 |
+| `chasmChance` 峡谷 | `0.12 + 0.12d + 0.1·intensity` | 上限 0.6 |
+| `coinEvery` 金币间隔 | `round(3 + 3d + 3·intensity)` | 难度高金币稀 |
+| `checkpointEvery` 检查点 | `round(5 + 6d + 4·intensity)` | 每 N 段一个 |
+| `climb` 爬升块 | d≥0.6 | 窄图（<140）最多 2 段 |
+
+`intensity` 是无限模式后期（round ≥ 8）额外强度，普通关卡与编辑器默认 0。
 | `bonusChance` 高空路线 | d≥0.5: 0.25，否则 0 | 可选金币路线 |
 
 `randIntBias` 在高难度偏向抽更大的坑宽/尖刺组宽。
@@ -359,9 +363,9 @@ Windows 下动态 import `.ts` 需用 `pathToFileURL`（已在脚本中处理）
 
 - **入口与四档起始难度**：主菜单「无限模式」→ `UI.showInfinitySelect()`：
   - 轻松（0.2）/ 普通（0.5）/ 困难（0.75）/ 极限（1.0），发射 `UI.emit('play-infinity', diff)`；另有「返回」回标题。
-- **难度曲线**：`startInfinity(diff?)` 记录 `infinity.baseDiff`（缺省 0.3），`infinity.round` 从 0 起逐关 `+1`；每关难度 `difficulty = min(1.0, baseDiff + round*0.05)`，宽度 `80`，主题从 `['forest','cave','sky']` 随机抽取并写入动态关卡 `meta.theme`（因此无限模式三主题视觉也会轮换）。
-- **事件链**：`play-infinity` → `startInfinity` → `loadInfinityLevel` → `generateMap({difficulty, width:80})` → 失败（`null`）降难度 0.1 重试一次，仍失败退回标题 → 包装成 `LevelData`（`meta.id = res.id`、`name = 无限模式 · 第 N 关`）→ `launchLevel({ level }, label)` → `GameScene.init` 走 `data.level` 分支（`isInfinity = true`）→ `game:ready` → `startLevel()`。
-- **结算与状态**：通关后 `game:win` 分支累加 `infinity.deaths`/`infinity.coins` 并弹无限模式结算（`UI.showWin` 或对应无限面板），「继续无限」发 `infinity-next` → `round++` → `loadInfinityLevel()`；`UI.on('restart')` 与死亡重开复用 `infinity.level` 当前缓存地图。
+- **难度与宽度曲线**：`startInfinity(diff?)` 记录 `infinity.baseDiff`（缺省 0.3），`round` 从 0 递增；每关 `difficulty = min(1.0, baseDiff + round*0.08)`（约第 9 关到顶），地图宽度 `min(200, 80 + round*10)`；round≥8 起额外 `intensity = min(1, (round-8)/12)` 传入生成器（更密尖刺/冲刺坑、更少助跑与金币）。主题从 `['forest','cave','sky']` 随机。
+- **事件链**：`play-infinity` → `startInfinity` → `loadInfinityLevel` → `generateMap({difficulty, width, intensity})` → 失败（`null`）降难度 0.1 重试一次，仍失败退回标题 → 包装成 `LevelData` → `launchLevel` → `GameScene` 走 `data.level` 分支（`isInfinity = true`）。
+- **自动进入下一关（无确认面板）**：`game:win` 不再调用 `UI.showWin`；累加 `infinity.deaths/coins` 后 650ms 自动 `round++` → `loadInfinityLevel()`。普通关卡同样自动衔接下一关，仅最后一关弹结算面板。`UI.on('restart')` 与死亡重开复用 `infinity.level` 当前缓存地图；`go-menu` / `restart` / `startLevel` 都会 `clearAutoNext()` 防止定时器串关。
 - **不写存档、不解锁**：`GameScene.isInfinity` 跳过 `Save.recordLevel` / `Save.unlock`；`go-menu` 重置 `infinityMode` 状态。
 - 加新难度档位：只改 `ui.ts` 的 `showInfinitySelect()` 按钮数据即可（`baseDiff` 语义统一由 `startInfinity` 处理）。
 
@@ -566,12 +570,12 @@ Windows 下动态 import `.ts` 需用 `pathToFileURL`（已在脚本中处理）
 npm run check
 ```
 
-最近一次完整运行结果（2026-12-27 合并 zip 方向与第 8 关之后）全部 exit 0：
+最近一次完整运行结果（2026-12-27 终局缩短 + 无限模式加速之后）全部 exit 0：
 - `check:maps`：**8/8 地图结构 ✓**；simulate **8/8 到达终点=true、死亡=0**；
 - `check:physics`：落地/跑速 ✓、跳跃高度 **45.50px** ✓、单向平台落脚/下穿 ✓、冲刺峰值 **vx=420** ✓；
-- `check:gen`：难度 0.1/0.3/0.5/0.7/1.0 各 20/20 生成通过且存在高度变化 ✓；
+- `check:gen`：难度 0.1/0.3/0.5/0.7/1.0 各 20/20 生成通过；平均高差 5.5/9.3/10.9/12.2/14.4，最长平段 15/18/18/18/24；
+- `check:metrics` + 宽 80 多样性 12/12；`check:routes` 平地代表路线 38 格全走、0 跳跃；
 - `build`：`tsc` 零错误 + `vite build` 成功（`chunk > 500 kB` 警告来自 Phaser 打包体积，属既有现象）；`dist/assets/art/` 9 个美术文件全部就位。
-- 额外历史边界回归参考（交接3）：`node scripts/gen-map.mjs -d 1.0 -c 2`、`-d 0.3 -l 48`（最小宽度）、`-d 0.8 -l 140`（大宽度）。
 
 ### 12.2 二次开发快速入口表
 
@@ -1008,6 +1012,27 @@ npm run check
 - `check:routes` 新增断言：平地代表路线 38 格全程走、0 次跳跃（旧实现会 5 格长跳）。
 - `check:gen` 100/100；`check:metrics` 五档全过（0.5 高差下限按新基线调至 9，1.0 冲刺坑按代表路线口径调至 1.8）。
 - 宽度 48/80/120/240 × 难度 0.1~1.0 各 10 种子：全部 10/10 生成且 `routeOk=true`；240 与 80 宽 1.0 的种子 42/1000/202 bot 均零死亡。
+
+### 17.12 无限模式难度/自动衔接与终局缩短（2026-12-27）
+
+**反馈**：无限模式太简单、太单调，算法还得调；每张地图结尾都有一段平地，太拖沓，要求到地图边缘自动进入下一关并去掉确认。
+
+**改动**
+
+| 项 | 实现 |
+| --- | --- |
+| 终局缩短 | `SAFE_W` 6→2；`E` 固定在倒数第 2 列，终点触发框贴边缘；冲刺终局落地段压到 5~6 格，尖刺走廊落地 4 格 + 2 格安全区 |
+| 无限难度曲线 | 每关 `+0.08`（约第 9 关到 1.0），宽度 `min(200, 80 + round*10)`，不再每关都是 80 宽短图 |
+| 后期强度 | 新增 `GenOptions.intensity`（0~1）；round≥8 起 `(round-8)/12` 递增：尖刺/冲刺坑概率、峡谷概率提高，`runway` 最短 2 格、金币/检查点更稀 |
+| 自动衔接 | `game:win` 不再弹结算确认：无限模式 650ms 后 `round++` 自动下一关；普通关卡自动下一关，仅最后一关保留结算面板；`clearAutoNext()` 在重开/回菜单/切关时清定时器，防串关 |
+| 交接同步 | §5.2/§5.3/§7/§12 已按当前代码重写；本节为最新交接记录 |
+
+**验证**
+
+- `npm run check` 全绿：8/8 地图、物理、路线夹具、指标、自动修复、生成 100/100、构建成功。
+- `check:gen` 五档平均高差 5.5/9.3/10.9/12.2/14.4，最长平段 15/18/18/18/24，1.0 冲刺坑 5.0。
+- 80/160/200/240 宽 × 难度 0.5~1.0 × intensity 0~1 抽样：6/6 生成、`routeOk=true`、bot 零死亡。
+- 未做浏览器实机验收（容器无 chromium）；自动衔接逻辑靠类型检查 + 构建验证，需实机确认 650ms 手感。
 
 ---
 

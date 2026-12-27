@@ -42,11 +42,30 @@ const infinity = {
   round: 0,
   deaths: 0,
   coins: 0,
-  /** 起始难度（设置页/难度选单传入），之后每关 +0.05 递增 */
+  /** 起始难度（设置页/难度选单传入），之后每关 +0.08 递增 */
   baseDiff: 0.3,
   level: null as LevelData | null,
   label: '',
 };
+
+/** 无限模式难度：递增更快，约第 9 关到 1.0 后保持 */
+function infinityDifficulty(round: number): number {
+  return Math.min(1.0, infinity.baseDiff + round * 0.08);
+}
+
+/** 无限模式地图宽度：随关卡增长（80 → 200），避免每关都是同样短的图 */
+function infinityWidth(round: number): number {
+  return Math.min(200, 80 + round * 10);
+}
+
+/** 自动进入下一关的定时器（通关后不再弹确认面板） */
+let autoNextTimer: number | undefined;
+function clearAutoNext() {
+  if (autoNextTimer !== undefined) {
+    window.clearTimeout(autoNextTimer);
+    autoNextTimer = undefined;
+  }
+}
 
 function getScene() {
   return game.scene.getScene('game') as unknown as GameScene;
@@ -69,17 +88,22 @@ function launchLevel(data: { levelIndex?: number; level?: LevelData }, labelGett
 }
 
 function startLevel(index: number) {
+  clearAutoNext();
   infinityMode = false;
   currentLevelIndex = index;
   launchLevel({ levelIndex: index }, () => levelName(LevelRegistry.get(index)));
 }
 
-/** 无限模式：生成一张随机关卡并开始（难度从起始值逐关递增） */
+/** 无限模式：生成一张随机关卡并开始（难度与宽度逐关递增） */
 function loadInfinityLevel() {
+  clearAutoNext();
   const round = infinity.round;
-  const diff = Math.min(1.0, infinity.baseDiff + round * 0.05);
-  let res = generateMap({ difficulty: diff, width: 80 });
-  if (!res) res = generateMap({ difficulty: Math.max(0.2, diff - 0.1), width: 80 }); // 极小概率兜底
+  const diff = infinityDifficulty(round);
+  const width = infinityWidth(round);
+  // 难度到顶后继续加“强度”：更密尖刺/冲刺坑、更少落脚
+  const intensity = Math.min(1, Math.max(0, (round - 8) / 12));
+  let res = generateMap({ difficulty: diff, width, intensity });
+  if (!res) res = generateMap({ difficulty: Math.max(0.2, diff - 0.1), width, intensity }); // 极小概率兜底
   if (!res) {
     infinityMode = false;
     UI.showTitle();
@@ -141,19 +165,25 @@ game.events.once('game:scene-ready', () => {
       totalCoins: number;
       isInfinity?: boolean;
     }) => {
+      clearAutoNext();
+      const isLast = d.levelIndex + 1 >= LevelRegistry.count();
       if (d.isInfinity) {
         infinity.deaths += d.deaths;
         infinity.coins += d.coins;
-        UI.showWin({
-          ...d,
-          isLast: false,
-          isInfinity: true,
-          round: infinity.round + 1,
-          runDeaths: infinity.deaths,
-          runCoins: infinity.coins,
-        });
+        // 到终点/地图边缘直接进入下一关，不再弹结算确认
+        autoNextTimer = window.setTimeout(() => {
+          autoNextTimer = undefined;
+          infinity.round++;
+          loadInfinityLevel();
+        }, 650);
+      } else if (!isLast) {
+        // 普通关卡同样自动衔接下一关
+        autoNextTimer = window.setTimeout(() => {
+          autoNextTimer = undefined;
+          startLevel(d.levelIndex + 1);
+        }, 650);
       } else {
-        UI.showWin({ ...d, isLast: d.levelIndex + 1 >= LevelRegistry.count() });
+        UI.showWin({ ...d, isLast: true });
       }
     },
   );
@@ -187,13 +217,15 @@ UI.on('infinity-next', () => {
   loadInfinityLevel();
 });
 UI.on('restart', () => {
+  clearAutoNext();
   if (infinityMode && infinity.level) {
-    launchLevel({ level: infinity.level }, () => infinityLabel(infinity.round + 1, Math.min(1.0, infinity.baseDiff + infinity.round * 0.05)));
+    launchLevel({ level: infinity.level }, () => infinityLabel(infinity.round + 1, infinityDifficulty(infinity.round)));
   } else {
     startLevel(currentLevelIndex);
   }
 });
 UI.on('go-menu', () => {
+  clearAutoNext();
   infinityMode = false;
   showMenu();
 });

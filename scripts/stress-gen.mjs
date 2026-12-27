@@ -14,7 +14,7 @@ import { generateMap } from '../src/core/generator.ts';
 const DIFFS = [0.1, 0.3, 0.5, 0.7, 1.0];
 const PER_DIFF = 20;
 const WIDTH = 240;
-const SAFE_W = 6;
+const SAFE_W = 2;
 
 let failed = 0;
 

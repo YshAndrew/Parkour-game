@@ -4,7 +4,7 @@
  * P2 布局（240×32、多层地形、难度门禁）：
  *  - 平台带不再是一条折线：run / gap / dashGap / step / chasm / islands / tower 组合
  *  - 0.75 起允许主线 7 格冲刺坑，1.0 允许 8–9 格；冲刺坑必须有助跑与落点
- *  - 最后约 56 列为终局区：冲刺双坑 / 尖刺走廊，之后 6 格安全跑道进 E
+ *  - 最后约 56 列为终局区：冲刺双坑 / 尖刺走廊，之后 2 格安全跑道直接进 E（到边缘即过关）
  *  - 金币沿跳跃抛物线或稀疏地面摆放，结尾不再铺连续金币平路
  *
  * 通过标准 = 结构校验（validateGrid）+ 理论可达（theoreticalCheck）+ 难度门禁；
@@ -33,8 +33,8 @@ const DASH_GAP = 9; // 跳跃 + 空中冲刺坑宽上限（10 只作可选挑战
 const SPIKE_MAX_W = 4;
 const STEP_UP_MAX = 2;
 const STEP_DOWN_MAX = 8;
-/** 终点前的安全跑道宽度（格） */
-const SAFE_W = 6;
+/** 终点前的安全跑道宽度（格）：只留 2 格，避免每张图结尾拖一段长平地 */
+const SAFE_W = 2;
 /** 终局区最大宽度（格）；窄图按比例缩小，避免 80 宽时终局吃掉整张图 */
 const FINALE_MAX_W = 56;
 /** 终局区占图宽比例（240 宽时取上限 56） */
@@ -56,6 +56,8 @@ export interface GenOptions {
   simulate?: boolean;
   /** 关卡级物理环境；缺省默认重力/无风 */
   env?: PhysicsEnv;
+  /** 额外强度 0~1（无限模式后期）：更密尖刺/冲刺坑、更少落脚与金币；默认 0 */
+  intensity?: number;
 }
 
 export interface SimInfo {
@@ -142,21 +144,22 @@ interface GenParams {
   climb: boolean;
 }
 
-function difficultyParams(diff: number): GenParams {
+function difficultyParams(diff: number, intensity = 0): GenParams {
   const d = clamp(diff, 0.05, 1.0);
+  const ex = clamp(intensity, 0, 1);
   return {
     diff: d,
     maxGap: Math.round(lerp(2, JUMP_GAP, d)),
     // 冲刺坑只在 0.75 起进入主线，1.0 时 7~9 格
     dashGapMax: d >= 0.75 ? 7 + Math.round(2 * ((d - 0.75) / 0.25)) : 0,
-    dashGapChance: d >= 0.75 ? lerp(0.2, 0.45, (d - 0.75) / 0.25) : 0,
+    dashGapChance: d >= 0.75 ? Math.min(0.8, lerp(0.2, 0.45, (d - 0.75) / 0.25) + 0.25 * ex) : 0,
     spikeW: d < 0.3 ? 1 : d < 0.55 ? 2 : d < 0.8 ? 3 : SPIKE_MAX_W,
-    spikeChance: 0.15 + 0.5 * d,
-    runway: Math.max(3, 6 - Math.round(3 * d)),
-    islandsChance: d >= 0.5 ? 0.08 + 0.12 * d : 0,
-    chasmChance: 0.12 + 0.12 * d,
-    coinEvery: Math.round(3 + 3 * d),
-    checkpointEvery: Math.round(5 + 6 * d),
+    spikeChance: Math.min(0.95, 0.15 + 0.5 * d + 0.2 * ex),
+    runway: Math.max(2, Math.max(3, 6 - Math.round(3 * d)) - Math.round(ex)),
+    islandsChance: d >= 0.5 ? 0.08 + 0.12 * d + 0.06 * ex : 0,
+    chasmChance: Math.min(0.6, 0.12 + 0.12 * d + 0.1 * ex),
+    coinEvery: Math.round(3 + 3 * d) + Math.round(3 * ex),
+    checkpointEvery: Math.round(5 + 6 * d) + Math.round(4 * ex),
     climb: d >= 0.6,
   };
 }
@@ -341,7 +344,8 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
     pushRun(randInt(rng, 8, 12));
   }
 
-  // 4) 终局区：挑战段恰好填满 [x, safeStart)，最后 6 格是安全跑道
+  // 4) 终局区：挑战段恰好填满 [x, safeStart)，最后 SAFE_W 格是安全跑道
+  //    跑道只留 2 格：到边缘即进终点，避免结尾拖一段长平地
   const finaleFrom = segs.length;
   const safeStart = width - SAFE_W;
   // 先与填充段断开，避免终局助跑与上一段同高合并成长平路
@@ -356,24 +360,26 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
     // 中间岛要当第二段冲刺的助跑道：至少 9 格（8 格助跑 + 1 格落点余量）
     const island = 9;
     const rest = avail - (g1 + island + g2);
-    // 落地段压到 14 格以内，避免安全区并入后形成超长平路
-    const landing = Math.min(14, Math.max(7, Math.floor(rest / 2)));
+    // 落地段压到 5~6 格，避免安全区并入后形成拖沓的长平路
+    const landing = Math.min(6, Math.max(5, Math.floor(rest / 3)));
     const takeoff = rest - landing;
     if (takeoff >= 8) {
       pushDashRun(takeoff);
       pushGap(g1, 'dashGap');
       pushRun(island);
       pushGap(g2, 'dashGap');
-      pushLongRun(landing);
+      pushRun(landing);
       built = true;
     }
   }
   if (!built) {
-    // 尖刺走廊版本：助跑 → 小坑 → 落地 → 安全区（长段切成 ≤18 格）
-    const takeoff = clamp(Math.floor(avail * 0.45), 7, 18);
+    // 尖刺走廊版本：助跑 → 小坑 → 短落地 → 安全区（长段切成 ≤18 格）
+    const gapW = Math.min(4, Math.max(2, p.maxGap));
+    const landingWant = 4;
+    const takeoff = Math.max(7, avail - gapW - landingWant);
     pushLongRun(takeoff);
-    pushGap(Math.min(4, Math.max(2, p.maxGap)), 'gap');
-    pushLongRun(Math.max(1, safeStart - x));
+    pushGap(gapW, 'gap');
+    pushRun(Math.max(2, safeStart - x));
   }
   // 5) 安全跑道（与挑战落地段同高）
   if (x < width) pushRun(width - x);
@@ -714,7 +720,7 @@ function difficultyGates(diff: number, span: number, dashGaps: number, maxFlat: 
  */
 export function generateMap(opts: GenOptions = {}): GenResult | null {
   const diff = clamp(opts.difficulty ?? 0.5, 0.05, 1.0);
-  const p = difficultyParams(diff);
+  const p = difficultyParams(diff, opts.intensity ?? 0);
   const width = Math.max(48, Math.floor(opts.width ?? 240));
   const doSim = opts.simulate ?? true;
   const env = opts.env ?? DEFAULT_ENV;
