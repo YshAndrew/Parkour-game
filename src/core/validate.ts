@@ -14,10 +14,8 @@
 import {
   exitTriggerRect,
   footingDepthBelow,
-  isFooting,
   isHazard,
   isSolid,
-  rectsOverlap,
   standBodyRect,
   type Rect,
 } from './tiles.ts';
@@ -97,8 +95,10 @@ export function validateGrid(rows: string[]): ValidateResult {
         exits++;
         const trig = exitTriggerRect(x, y);
         exitRects.push(trig);
-        // 终点触发框不能被实心占住，否则角色根本无法进入
-        if (rectHitsSolid(trig)) errors.push({ msg: `E(${x},${y}) 触发框嵌在实心里`, x, y });
+        // 终点格自身与头顶都不能是实心（触发框贴住脚下平台是正常的，不能算嵌墙）
+        if (isSolid(at(x, y)) || isSolid(at(x, y - 1))) {
+          errors.push({ msg: `E(${x},${y}) 被实心挡住`, x, y });
+        }
         // 触发框内只要有一格“可站立”，就认为终点有落点
         const x0 = Math.floor(trig.x / 16);
         const x1 = Math.floor((trig.x + trig.w - 0.01) / 16);

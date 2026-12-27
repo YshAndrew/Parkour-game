@@ -12,6 +12,8 @@ npm run dev          # 打开 http://localhost:5173（游戏）；editor.html �
 npm run build        # 生产构建（输出到 dist/，可直接丢到任意静态服务器）
 npm run check:maps   # 校验所有地图：结构（必须全过）+ 可通关性仿真（参考）
 npm run check:physics # physics-engine 接入回归（落地/跳跃/单向平台/冲刺）
+npm run check:routes # 路线可达集夹具（坑宽/台阶/低重力/240×32）
+npm run check:gen    # 生成器压测（五档难度各 20 张，宽 240）
 npm run gen:map      # 自动生成一张地图（难度 0.5，见下文「自动生成地图」）
 ```
 

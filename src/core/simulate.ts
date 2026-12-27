@@ -19,6 +19,9 @@ import { PLAYER, TILE } from './config.ts';
 import { GridPhysics } from './grid-physics.ts';
 import { Platformer } from './physics-player.ts';
 import type { FrameInput, Rect } from './physics-player.ts';
+import { DEFAULT_ENV } from './physics-env.ts';
+import type { PhysicsEnv } from './physics-env.ts';
+import { hazardHitbox } from './tiles.ts';
 
 export interface SimulateResult {
   reached: boolean;
@@ -41,9 +44,10 @@ interface World {
   bounceAt: (r: Rect) => boolean;
   exits: { x: number; y: number }[];
   physics: GridPhysics;
+  env: PhysicsEnv;
 }
 
-function buildWorld(rows: string[]): World {
+function buildWorld(rows: string[], env: PhysicsEnv = DEFAULT_ENV): World {
   const H = rows.length;
   const W = Math.max(0, ...rows.map((r) => r.length));
   const at = (x: number, y: number): string =>
@@ -71,26 +75,27 @@ function buildWorld(rows: string[]): World {
     H,
     (x, y) => at(x, y) === '#',
     (x, y) => at(x, y) === '=',
+    env,
   );
 
   return {
     W,
     H,
     at,
+    env,
     solidAt: (r) => hits(r, (c) => c === '#'),
     hazardAt: (r) => {
-      // 与 GameScene.checkHazards 同口径：尖刺只取下方 8px、岩浆取下方 12px（避免整格误判）
+      // 与 tiles.hazardHitbox 同口径：尖刺只取下方 8px、岩浆取下方 12px
       const x0 = Math.floor(r.x / TILE);
       const y0 = Math.floor(r.y / TILE);
       const x1 = Math.floor((r.x + r.w - 0.01) / TILE);
       const y1 = Math.floor((r.y + r.h - 0.01) / TILE);
-      const overlap = (x: number, y: number, w: number, h: number) =>
-        r.x < x + w && r.x + r.w > x && r.y < y + h && r.y + r.h > y;
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
-          const c = at(x, y);
-          if (c === '^' && overlap(x * TILE + 2, y * TILE + 8, TILE - 4, TILE - 8)) return true;
-          if (c === '~' && overlap(x * TILE, y * TILE + 4, TILE, TILE - 4)) return true;
+          const hb = hazardHitbox(at(x, y), x, y);
+          if (hb && r.x < hb.x + hb.w && r.x + r.w > hb.x && r.y < hb.y + hb.h && r.y + r.h > hb.y) {
+            return true;
+          }
         }
       }
       return false;
@@ -139,7 +144,7 @@ function drive(p: Platformer, world: World, plan: Plan, f: number): FrameInput {
     up: false,
     jumpHeld: (f * DT_MS) / 1000 < plan.hold,
     jumpPressed: plan.hold > 0 && f === 0,
-    dashPressed: rescue || (!!plan.dash && f === 0),
+    dashPressed: rescue || (!!plan.dash && f === plan.dashDelay),
     down: false,
   };
 }
@@ -147,6 +152,8 @@ function drive(p: Platformer, world: World, plan: Plan, f: number): FrameInput {
 interface Plan {
   hold: number;
   dash: boolean;
+  /** 起跳后第几帧按冲刺；dash=false 时无意义 */
+  dashDelay: number;
 }
 
 /**
@@ -192,15 +199,16 @@ function lookahead(start: Platformer, world: World, plan: Plan, frames = 110) {
   return out;
 }
 
-// 候选策略：按住跳跃键的时长 × 是否冲刺（hold=0 表示直接走下去）
+// 候选策略：按住跳跃键的时长 × 是否冲刺 × 冲刺时机（起跳后第几帧）
 const PLANS: Plan[] = [];
+const DASH_DELAYS = [0, 12, 24];
 for (const hold of [0, 0.08, 0.16, 0.26, 0.5]) {
-  PLANS.push({ hold, dash: false });
-  if (hold > 0) PLANS.push({ hold, dash: true });
+  PLANS.push({ hold, dash: false, dashDelay: -1 });
+  if (hold > 0) for (const d of DASH_DELAYS) PLANS.push({ hold, dash: true, dashDelay: d });
 }
 
 function runBot(world: World, spawn: { x: number; y: number }) {
-  const p = new Platformer(world.physics, spawn.x, spawn.y);
+  const p = new Platformer(world.physics, spawn.x, spawn.y, world.env);
   p.respawn(spawn.x, spawn.y);
 
   let maxX = p.body.x;
@@ -335,11 +343,11 @@ function runBot(world: World, spawn: { x: number; y: number }) {
 }
 
 /** 对逐行字符串网格做可通关性仿真（含出生点嵌入检查） */
-export function simulateGrid(rows: string[]): SimulateResult {
+export function simulateGrid(rows: string[], env: PhysicsEnv = DEFAULT_ENV): SimulateResult {
   if (rows.length === 0 || rows.every((r) => r.length === 0)) {
     return { reached: false, deaths: 0, maxX: 0, trace: [], reason: '空地图', spawnEmbedded: false };
   }
-  const world = buildWorld(rows);
+  const world = buildWorld(rows, env);
 
   let sx = 1;
   let sy = 1;

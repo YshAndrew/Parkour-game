@@ -12,6 +12,8 @@ import type { LevelData } from '../core/map-format.ts';
 import { parseLevel } from '../core/map-format.ts';
 import { LevelWorld } from '../scenes/LevelWorld.ts';
 import { Audio } from '../core/audio.ts';
+import { normalizeEnv } from '../core/physics-env.ts';
+import type { PhysicsEnv } from '../core/physics-env.ts';
 import { ParallaxBackdrop, THEME_ART, bakeLevelTiles, preloadArt, resolveTheme } from '../render/levelArt.ts';
 import type { ArtTheme } from '../render/levelArt.ts';
 
@@ -24,16 +26,18 @@ export class PlayScene extends Phaser.Scene {
   private world!: LevelWorld;
   private backdrop!: ParallaxBackdrop;
   private cam!: Phaser.Cameras.Scene2D.Camera;
+  private physicsEnv: PhysicsEnv = normalizeEnv();
 
   constructor() {
     super('play');
   }
 
-  init(data: { rows: string[]; theme?: string }) {
+  init(data: { rows: string[]; theme?: string; physics?: Partial<PhysicsEnv> }) {
     this.rows = data.rows.map((r) => r);
     this.w = Math.max(0, ...this.rows.map((r) => r.length));
     this.h = this.rows.length;
     this.theme = resolveTheme(data.theme);
+    this.physicsEnv = normalizeEnv(data.physics);
   }
 
   preload() {
@@ -42,7 +46,11 @@ export class PlayScene extends Phaser.Scene {
 
   create() {
     // 与 GameScene 同一份解析逻辑；rows 来自编辑器
-    const level: LevelData = { meta: { id: 'editor-play', name: '', theme: this.theme }, grid: this.rows };
+    const level: LevelData = {
+      meta: { id: 'editor-play', name: '', theme: this.theme },
+      grid: this.rows,
+      physics: this.physicsEnv,
+    };
     const parsed = parseLevel(level);
 
     const baked = bakeLevelTiles(this, parsed.grid, this.theme, [parsed.spawn, ...parsed.exits]);

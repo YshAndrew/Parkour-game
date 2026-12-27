@@ -7,6 +7,7 @@
  */
 
 import { editorState } from './state.ts';
+import { isDefaultEnv } from '../core/physics-env.ts';
 
 export function sanitizeId(id: string): string {
   const s = id.toLowerCase().replace(/[^a-z0-9-]/g, '');
@@ -23,6 +24,18 @@ export function buildLevelTs(): string {
   const rows = editorState.rows;
   const gridStr = rows.map((r) => `    '${esc(r)}',`).join('\n');
   const themeLine = m.theme ? `\n    theme: '${m.theme}',` : '';
+  const env = editorState.physics;
+  const num = (v: number) => (Math.round(v * 1000) / 1000).toString();
+  const physicsLine = isDefaultEnv(env)
+    ? ''
+    : `\n  physics: {\n` +
+      `    gravityX: ${num(env.gravityX)},\n` +
+      `    gravityY: ${num(env.gravityY)},\n` +
+      `    windX: ${num(env.windX)},\n` +
+      `    windY: ${num(env.windY)},\n` +
+      `    airDrag: ${num(env.airDrag)},\n` +
+      `    timeScale: ${num(env.timeScale)},\n` +
+      `  },`;
   return [
     `import type { LevelData } from '../../core/map-format';`,
     ``,
@@ -34,7 +47,7 @@ export function buildLevelTs(): string {
     `  },`,
     `  grid: [`,
     gridStr,
-    `  ],`,
+    `  ],${physicsLine}`,
     `};`,
     ``,
     `export default level;`,

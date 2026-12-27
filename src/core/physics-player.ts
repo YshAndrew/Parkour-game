@@ -13,9 +13,11 @@
  * GameScene / 编辑器试玩 / simulate 的机关判定可以直接读写。
  */
 
-import { PLAYER, GRAVITY, MAX_FALL, TILE } from './config.ts';
+import { PLAYER, MAX_FALL, TILE } from './config.ts';
 import { Settings } from './settings.ts';
 import { GridPhysics } from './grid-physics.ts';
+import { DEFAULT_ENV } from './physics-env.ts';
+import type { PhysicsEnv } from './physics-env.ts';
 import type { MatterBody } from '../../physics-engine/physics-engine.mjs';
 
 export interface Rect {
@@ -119,6 +121,8 @@ export class Platformer {
 
   /** physics-engine 世界（瓦片静态刚体 + 玩家刚体） */
   readonly physics: GridPhysics;
+  /** 关卡级环境参数（重力 / 风 / 阻力 / 时间倍率） */
+  readonly env: PhysicsEnv;
   private mb: MatterBody;
   /** 固定步累加器（ms） */
   private accumulator = 0;
@@ -130,8 +134,9 @@ export class Platformer {
   /** 当前渲染帧的动作事件（每次 step() 开始时清零并累加本帧所有固定步事件） */
   readonly events: PlatformerEvents = emptyEvents();
 
-  constructor(physics: GridPhysics, x: number, y: number) {
+  constructor(physics: GridPhysics, x: number, y: number, env: PhysicsEnv = DEFAULT_ENV) {
     this.physics = physics;
+    this.env = env;
     this.body = {
       x: x - PLAYER.width / 2,
       y: y - PLAYER.height / 2,
@@ -199,7 +204,8 @@ export class Platformer {
     if (input.jumpPressed) this.pendingJump = true;
     if (input.dashPressed) this.pendingDash = true;
     if (!(dtMs > 0)) return 0;
-    this.accumulator += dtMs;
+    // 时间倍率：等价于把渲染帧间隔拉长/缩短，固定步数由累加器决定
+    this.accumulator += dtMs * this.env.timeScale;
     let n = 0;
     // 单帧最多 8 个固定步（GameScene 已把帧间隔钳到 1/30s，正常 1~2 步）
     while (this.accumulator >= FIXED_MS - 1e-6 && n < 8) {
@@ -390,12 +396,25 @@ export class Platformer {
     const world = this.physics.world;
 
     if (!noGravity) {
-      // 终端速度：引擎本步会给 vy 再加 GRAVITY*dt，所以先把「步后值」钳到 MAX_FALL
-      const cap = MAX_FALL - GRAVITY * dt;
-      if (b.vy > cap) b.vy = Math.max(0, cap);
-      // 贴墙下滑减速：把步后 vy 钳到 wallSlideSpeed
-      if (b.onWall && !b.onGround && b.vy + GRAVITY * dt > PLAYER.wallSlideSpeed) {
-        b.vy = PLAYER.wallSlideSpeed - GRAVITY * dt;
+      const g = this.env.gravityY;
+      // 终端速度：引擎本步会给 vy 再加 g*dt，所以先把「步后值」钳到 MAX_FALL
+      if (g > 0) {
+        const cap = MAX_FALL - g * dt;
+        if (b.vy > cap) b.vy = Math.max(0, cap);
+        // 贴墙下滑减速：把步后 vy 钳到 wallSlideSpeed
+        if (b.onWall && !b.onGround && b.vy + g * dt > PLAYER.wallSlideSpeed) {
+          b.vy = PLAYER.wallSlideSpeed - g * dt;
+        }
+      }
+      // 风与空气阻力：只作用于空中（落地时由控制器直接改写速度，风不该抢走操作权）
+      if (!b.onGround) {
+        if (this.env.windX !== 0) b.vx += this.env.windX * dt;
+        if (this.env.windY !== 0) b.vy += this.env.windY * dt;
+        if (this.env.airDrag > 0) {
+          const k = Math.exp(-this.env.airDrag * dt);
+          b.vx *= k;
+          b.vy *= k;
+        }
       }
     }
 
@@ -406,7 +425,7 @@ export class Platformer {
     const preStepVy = b.vy;
     if (noGravity) world.setGravityPx(0);
     world.step();
-    if (noGravity) world.setGravityPx(GRAVITY);
+    if (noGravity) world.setGravityPx(this.env.gravityY);
 
     // Matter 0.20 的 positionImpulse 是跨步热启动的穿透修正。我们每步都由控制器重写
     // 位置/速度，若不归零，旧碰撞的修正量会在之后没有碰撞的步骤里继续平移刚体

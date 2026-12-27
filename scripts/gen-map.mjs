@@ -122,7 +122,7 @@ function parseArgs(argv) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log(`Pixel Parkour 自动地图生成器 v2（理论可通关保证）
+    console.log(`Pixel Parkour 自动地图生成器 v2（P2：多层地形 + 冲刺坑 + 终局安全区）
 
 用法: node scripts/gen-map.mjs [选项]
 
@@ -143,9 +143,10 @@ function main() {
   0.4~0.6  坑 3~5 格、尖刺 2 格、助跑 5 格，机关渐少 —— 标准
   0.7~1.0  坑 5~6 格、尖刺 3~4 格而密、助跑 3 格、辅助少 —— 极限跑跳
 
-通过标准: 结构校验（S/E/落脚/坐实心）+ 理论可达性（坑宽≤6、尖刺宽≤4且前后
-平地≥runway、弹跳板落点安全）。仿真（simulate）仅作信息性报告——bot 对平地
-尖刺有决策局限（固定步长起跳），失败不代表地图不可通关。
+通过标准: 结构校验 + 理论可达（坑宽≤maxGap、冲刺坑≤9、尖刺宽≤4且前后平地≥runway）
++ 难度门禁（0.9+ 要求高差≥10、冲刺坑≥2、最长平段≤24；0.75+ 至少 1 个冲刺坑；
+0.7+ 高差≥8）。路线可达集（route-graph）与 bot 仿真都是质量信息：找不到路线只能
+说明“本算法未覆盖”，不能断言地图不可通关。
 `);
     return;
   }

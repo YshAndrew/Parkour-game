@@ -196,6 +196,7 @@ export class LevelWorld {
       height,
       (x, y) => this.solids[y]?.[x] === true,
       (x, y) => this.platforms[y]?.[x] === true,
+      this.level.physics,
     );
   }
 
@@ -332,7 +333,7 @@ export class LevelWorld {
 
   private buildPlayer() {
     ensureHeroAnims(this.scene);
-    this.player = new Platformer(this.gridPhysics, this.level.spawn.x, this.level.spawn.y);
+    this.player = new Platformer(this.gridPhysics, this.level.spawn.x, this.level.spawn.y, this.level.physics);
     this.respawnPoint = { ...this.level.spawn };
 
     this.playerGfx = this.scene.add.container(this.player.cx, this.player.cy).setDepth(10);

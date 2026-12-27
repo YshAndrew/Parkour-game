@@ -8,10 +8,21 @@ import { LevelRegistry } from '../levels/registry';
 import { validateGrid } from '../core/validate.ts';
 import { simulateGrid } from '../core/simulate.ts';
 import { generateMap } from '../core/generator.ts';
+import { buildRouteGraph } from '../core/route-graph.ts';
 import { EditorScene } from './editor-scene.ts';
 import { Audio } from '../core/audio.ts';
 import { PlayScene } from './play-scene.ts';
-import { editorState, newLevel, setMeta, setRows, subscribe, width, height } from './state.ts';
+import {
+  editorState,
+  newLevel,
+  resetPhysics,
+  setMeta,
+  setPhysics,
+  setRows,
+  subscribe,
+  width,
+  height,
+} from './state.ts';
 import { kindsToRows } from './tile-painter.ts';
 import { openSaveDialog, isDev } from './save.ts';
 
@@ -128,16 +139,78 @@ function updateValidate() {
   const r = validateGrid(editorState.rows);
   if (r.ok) {
     panel.className = 'panel-box ok';
-    panel.textContent = `✓ 结构通过（S:${r.spawns} E:${r.exits}，${r.height}×${r.width}）`;
+    const warn = r.warnings.length ? `<br/>⚠ ${r.warnings.map((w) => w.msg).join('<br/>⚠ ')}` : '';
+    panel.innerHTML = `✓ 结构通过（S:${r.spawns} E:${r.exits}，${r.height}×${r.width}）${warn}`;
   } else {
     panel.className = 'panel-box bad';
-    panel.innerHTML = r.issues.map((e) => `✗ ${e.msg}`).join('<br/>');
+    panel.innerHTML = r.errors.map((e) => `✗ ${e.msg}`).join('<br/>');
   }
+}
+
+// ---------- 路线可视化 ----------
+
+let routeTimer: number | undefined;
+
+function updateRoute() {
+  const panel = $('route-panel');
+  const show = ($('route-show') as HTMLInputElement | null)?.checked ?? true;
+  panel.className = 'panel-box';
+  panel.textContent = '计算中…';
+  // 让浏览器先把「计算中」画出来（240×32 一次约 50~150ms）
+  window.setTimeout(() => {
+    const r = buildRouteGraph(editorState.rows, editorState.physics);
+    const editor = game.scene.getScene('editor') as EditorScene | null;
+    editor?.setRoute(r, show);
+    const okMsg = `绿 ${r.stats.viableTiles} 格（可站且能到 E）｜可达 ${r.stats.reachableTiles} 格｜平台段 ${r.stats.ledges}｜边 ${r.stats.edges}`;
+    panel.className = r.stats.eReachable ? 'panel-box ok' : 'panel-box bad';
+    panel.innerHTML = r.stats.eReachable
+      ? `✓ 找到 S→E 路线<br/>${okMsg}`
+      : `⚠ 本算法未找到 S→E 路线（不代表绝对不可通关）<br/>${okMsg}`;
+  }, 0);
+}
+
+function scheduleRoute() {
+  window.clearTimeout(routeTimer);
+  routeTimer = window.setTimeout(updateRoute, 450);
+}
+
+// ---------- 物理环境 ----------
+
+const ENV_FIELDS: [string, keyof typeof editorState.physics][] = [
+  ['env-gx', 'gravityX'],
+  ['env-gy', 'gravityY'],
+  ['env-wx', 'windX'],
+  ['env-wy', 'windY'],
+  ['env-drag', 'airDrag'],
+  ['env-ts', 'timeScale'],
+];
+
+function bindEnvPanel() {
+  const sync = () => {
+    for (const [id, key] of ENV_FIELDS) {
+      const el = $(id) as HTMLInputElement;
+      el.value = String(editorState.physics[key]);
+    }
+  };
+  sync();
+  for (const [id, key] of ENV_FIELDS) {
+    const el = $(id) as HTMLInputElement;
+    el.addEventListener('change', () => {
+      const v = Number(el.value);
+      if (!Number.isFinite(v)) return;
+      setPhysics({ [key]: v } as never);
+    });
+  }
+  $('btn-env-reset').addEventListener('click', () => {
+    resetPhysics();
+    toast('物理环境已恢复默认', 'success');
+  });
+  subscribe(sync);
 }
 
 function updateSimulate() {
   const panel = $('simulate-panel');
-  const r = simulateGrid(editorState.rows);
+  const r = simulateGrid(editorState.rows, editorState.physics);
   if (r.spawnEmbedded) {
     panel.className = 'panel-box bad';
     panel.textContent = `✗ ${r.reason ?? '出生点嵌在方块里'}`;
@@ -147,7 +220,7 @@ function updateSimulate() {
   panel.className = ok ? 'panel-box ok' : 'panel-box bad';
   panel.textContent = ok
     ? `✓ 可通关：0 死亡到达终点（推进 x=${Math.round(r.maxX)}）`
-    : `✗ 不可通关：到达=${r.reached} 死亡=${r.deaths} 推进到 x=${Math.round(r.maxX)}${r.reason ? `（${r.reason}）` : ''}`;
+    : `⚠ bot 未通过：到达=${r.reached} 死亡=${r.deaths} 推进到 x=${Math.round(r.maxX)}${r.reason ? `（${r.reason}）` : ''}。bot 决策有局限，不代表绝对不可通关`;
 }
 
 let simTimer: number | undefined;
@@ -174,7 +247,7 @@ function bindGenPanel() {
 
   $('btn-gen').addEventListener('click', () => {
     const d = Number(diff.value);
-    const w = Math.max(48, parseInt(width.value, 10) || 80);
+    const w = Math.max(48, parseInt(width.value, 10) || 240);
     const seedRaw = seed.value.trim();
     const s = seedRaw === '' ? undefined : parseInt(seedRaw, 10);
     const t = theme.value as 'forest' | 'cave' | 'sky';
@@ -182,7 +255,7 @@ function bindGenPanel() {
     const res = generateMap({ difficulty: d, width: w, seed: s });
     if (!res) {
       result.className = 'panel-box bad';
-      result.textContent = '✗ 生成失败：连续 6 次结构/理论校验未过，请调整参数重试';
+      result.textContent = '✗ 生成失败：连续 12 次结构/理论/门禁未过，请调整参数重试';
       toast('生成失败，调整难度/宽度重试', 'error');
       return;
     }
@@ -192,10 +265,13 @@ function bindGenPanel() {
     const sim = res.simulate
       ? res.botOk
         ? '仿真：bot 零死亡通关'
-        : `仿真：bot ${res.simulate.deaths} 死（推进 x=${Math.round(res.simulate.maxX)}，bot 局限，理论可通关）`
+        : `仿真：bot ${res.simulate.deaths} 死（推进 x=${Math.round(res.simulate.maxX)}，bot 局限，非绝对不可通关）`
       : '仿真：未运行';
     result.className = 'panel-box ok';
-    result.textContent = `✓ ${res.height}×${res.width} 种子=${res.seed}  ${sim}`;
+    result.innerHTML =
+      `✓ ${res.height}×${res.width} 种子=${res.seed}<br/>` +
+      `高差 ${res.verticalSpan} 格｜冲刺坑 ${res.dashGaps} 个｜最长平段 ${res.maxFlat} 格<br/>` +
+      `${sim}${res.routeOk ? '｜路线可达' : '｜路线未覆盖'}`;
     toast(`已生成「${res.name}」（种子 ${res.seed}），可继续编辑 / 试玩 / 保存`, 'success');
   });
 }
@@ -240,7 +316,11 @@ function goPlay() {
   Audio.init();
   Audio.unlock(true);
   game.scene.stop('editor');
-  game.scene.start('play', { rows: [...editorState.rows], theme: editorState.meta.theme || 'forest' });
+  game.scene.start('play', {
+    rows: [...editorState.rows],
+    theme: editorState.meta.theme || 'forest',
+    physics: { ...editorState.physics },
+  });
   toast('试玩中：←→/↑↓ 或 AD/WS 移动，C 跳，X 冲刺，Esc 返回编辑', '');
 }
 
@@ -261,15 +341,20 @@ game.events.once(Phaser.Core.Events.READY, () => {
   bindMeta();
   bindLoadExisting();
   bindGenPanel();
+  bindEnvPanel();
   updateSize();
   updateValidate();
   updateSimulate();
+  updateRoute();
   updateStatus();
+
+  $('route-show').addEventListener('change', () => scheduleRoute());
 
   subscribe(() => {
     updateSize();
     updateValidate();
     scheduleSimulate();
+    scheduleRoute();
     updateStatus();
   });
 

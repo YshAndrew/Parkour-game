@@ -1,7 +1,8 @@
-# 像素跑酷 Parkour-game 交接文档（全量合并版）
+# 像素跑酷 Parkour-game 开发与交接指南（dev_guide）
 
 > **读者**：后续接手本项目做二次开发、美术迭代或排障的 AI agent / 开发者。按「看到文档就能直接上手改代码」的标准编写。
 > **最后更新**：2026-12-27。
+> **文档定位**：本文件同时承担**交接文档**与**长期规划**。原 `交接文档-合并.md` 已重命名为 `dev_guide.md`，今后只维护这一份。
 > **合并来源**：本文件已完整吸收并取代根目录原 `交接文档1.md`～`交接文档4.md`（2026-10-07 四份分册）以及原 `交接文档-合并.md`（含 2026-10-07 合并收尾、2026-12-18 physics-engine v1.0.0 与 PR #2 `LevelWorld` 重构附录），同时新增 **2026-12-26～27「暮色苔岩遗迹」视觉与动画全量重做**（见 §10 与附录 C）以及 **2026-12-27 旧未完成版 `pixel-parkour-source.zip` 方向与模块合并**（音频体系、中英 i18n、顿帧与动态道具、P2 契约、第 8 关壁跃堡垒，见 **§15**）。原 `交接文档1~4.md` 已从工作区移除（仍可从 git HEAD 找回），今后**只维护这一份交接文档**。
 > **冲突处理原则**：旧文档之间或旧文档与代码不一致时，一律以**当前代码现状**为准。旧文档中的过时结论已在 §0.3 集中纠偏，正文中不再保留错误说法。
 > **项目根**：`D:\files\code\Parkour-game` ｜ **远程仓库**：`https://github.com/YshAndrew/Parkour-game.git`（公开）｜ **Pages 站点**：`https://YshAndrew.github.io/Parkour-game/`
@@ -28,10 +29,11 @@
 ```bash
 npm run dev           # 开发服务器：游戏 http://localhost:5173/ ，编辑器 http://localhost:5173/editor.html
 npm run build         # tsc && vite build → dist/（含 public/ 静态美术资源拷贝）
-npm run check         # ★ 一键全量回归：check:maps → check:physics → check:gen → build
+npm run check         # ★ 一键全量回归：check:maps → check:physics → check:routes → check:gen → build
 npm run check:maps    # 地图结构校验（硬性）+ bot 可通关仿真（信息性参考，见 §6）
 npm run check:physics # physics-engine 接入回归（落地/跳跃 45.5px/单向平台/冲刺 420）
-npm run check:gen     # 生成器压力回归（难度 0.1~1.0 各 20 张：必成功 + 非直线）
+npm run check:routes  # 路线可达集夹具（平地/坑宽/台阶/低重力/终点悬空/240×32）
+npm run check:gen     # 生成器压力回归（难度 0.1~1.0 各 20 张，宽 240）
 npm run gen:map       # CLI 自动生成一张地图（选项见 §5.6）
 ```
 
@@ -833,6 +835,99 @@ npm run check
    - **`tab.pressKey` 的键名参数不接受 `'KeyC'`**（报 `actor_kTypeKeyDownSuppressed, msg: Unsupported key`），要传小写字符 `'c'`/`'x'`（方向键用 `'ArrowDown'`/`'ArrowRight'`，Esc 用 `'Escape'`），这样 CDP 发出的 DOM 事件 `e.code` 才是 `KeyC`/`KeyX`。
    - **`tab.evaluate` 默认在隔离世界执行**，读不到页面主世界的 `window.__parkour`（返回 undefined）；读 `window.__parkour` 必须用 `mainExec`（注入内联 `<script>` 并写 `dataset.__mainOut`，外层 IIFE 包裹）执行，且 REPL 外层禁 `const`/`let`/`var`（用直接赋值）。
    - **内置浏览器标签页可能被系统合成器判为后台/遮挡，导致原生 `requestAnimationFrame` 永远不回调**（本轮实测 `rafN: 0` 而 `setInterval` 正常），Phaser 主循环 `loop.frame` 卡在 0、所有 `scene.scene.restart()` 排进 `sm._queue` 永不消费（症状是「按 C 后 HUD 文本没更新、场景状态没切」）。**纯测试环境解法**：读取 `l = game.loop`，`cb = l.raf.callback; l.raf.stop(); l.raf.start(cb, true, 16)`（Phaser 原生支持 `forceSetTimeOut=true` 模式），立刻恢复 60fps 帧循环与 restart 队列处理。副作用是 `UI.flashDeath` 里嵌套的原生 `requestAnimationFrame` 也不触发导致 `#flash.on` 白屏闪层不消失——拍截图前手动 `document.getElementById('flash').classList.remove('on')` 即可（真实用户浏览器 RAF 正常，不存在这个问题）。此外注意别在测试中途点鼠标后用 `go-menu` 直接测焦点：鼠标停在哪个按钮上 `pointerover` 就会把焦点同步过去。
+
+---
+
+## 17. P0–P2 实现记录与长期规划（2026-12-27）
+
+> 本节是本轮「地图生成器 / 检查器重做」的实现档案，同时承担后续 Roadmap。
+> 维护规则：改 `tiles.ts` / `physics-env.ts` / `capabilities.ts` / `route-graph.ts` / `generator.ts` /
+> `validate.ts` / `simulate.ts` 时，必须同步更新本节状态与指标。
+
+### 17.1 本轮要解决的问题与结论
+
+| 原始问题 | 根因 | 本轮处理 |
+| --- | --- | --- |
+| 难度 1.0 还是很简单的 | 坑宽/尖刺随难度只做均匀随机，无硬指标 | 冲刺坑 7–9 格进入主线 + 难度门禁（高差/冲刺坑/平段） |
+| 检查器老是误判 | 各处各写 `'#'/'='` 白名单，尖刺按整格算 | `tiles.ts` 统一语义；危险命中盒按真实下方 8/12px；单向平台上的尖刺合法 |
+| 几乎都是平地 | 平台带只在 9–13 行随机，台阶预算小 | 32 行地图 + 爬升块 + 峡谷下坠，0.7+ 高差 ≥8、0.9+ ≥10 |
+| 结尾全是连续金币和平路 | 收尾段直接铺到最右 | 终局挑战（冲刺双坑/尖刺走廊）+ 固定 6 格安全区，安全区不放金币/尖刺 |
+| 单图太小 | 默认 80×18 | 默认 **240×32**（编辑器/CLI 同步，上限 400） |
+| 无法确认“哪些路真的能走” | 只有 bot 成败信息 | 编辑器路线可达集叠加层（绿/蓝/红）+ 统计面板 |
+
+### 17.2 新增与改造的模块
+
+| 文件 | 作用 |
+| --- | --- |
+| `src/core/tiles.ts` | 瓦片语义契约：`isSolid/isOneWay/isStaticSupport/isFooting/isHazard`、`hazardHitbox`、`feetDeathRect`、`exitTriggerRect`、`standBodyRect`、`isStandableTile` |
+| `src/core/physics-env.ts` | 全局物理环境 `PhysicsEnv`（重力 X/Y、风 X/Y、空气阻力、时间倍率）、`normalizeEnv`、`isDefaultEnv`、`envHash` |
+| `src/core/capabilities.ts` | 真实物理轨迹库：空世界采样跳跃/走落/弹跳 × 可变跳高 × 空中冲刺时机，按 `envHash` 缓存 |
+| `src/core/route-graph.ts` | 路线可达图：可站立格为节点、Fan 落点为边、S 前向 BFS / E 反向 BFS，`viable = reachable ∩ canExit` |
+| `src/core/validate.ts` | 三态校验 `errors / warnings / ok`（`issues` 保留兼容），改用 tiles 语义 |
+| `src/core/simulate.ts` | 接入 `PhysicsEnv`；bot 增加延迟冲刺（起跳后 0/12/24 帧） |
+| `src/core/generator.ts` | P2 重写：240×32、run/gap/dashGap/step/chasm/islands 组合、终局区、难度门禁、硬币抛物线 |
+| `scripts/check-routes.mjs` | 路线夹具（12 条断言），已并入 `npm run check` |
+| `scripts/stress-gen.mjs` | P2 压测：五档 × 20 张、宽 240，断言生成/路线/门禁/结尾安全区 |
+| `src/editor/*` + `editor.html` | 路线叠加层、路线统计、物理环境面板、warnings 展示、生成宽度默认 240 |
+
+### 17.3 路线集技术方案（为什么不是解析近似）
+
+1. **真实物理采样**：用与游戏同一份 `Platformer` + `physics-engine`，在**空世界**里采样脚底中心逐帧轨迹。
+   - 必须在空世界采样：铺地板会让轨迹在起跳面被“落地”截断，跨坑边全丢。
+   - 起跳前手动设 `onGround=true / vx`，否则空世界第一帧不会判地面。
+   - 采样维度：hold `[1,4,8,16,28,36]` 帧 × 冲刺延迟 `[-1,0,8,16,24]` 帧 × 起跳速度 `{0, 210}` × 方向镜像。
+2. **逐格平移 + 网格查询**：把 Fan 平移到每个可站立格，逐帧查危险格（死）、实心格（撞墙/顶头）、
+   下降穿越支撑顶面（落脚）。落点容差 `LAND_TOL = 4px` —— 这是 48px（3 格）台阶能“擦住”平台边缘的原因，
+   与真实 Matter 的最小穿透轴解算一致；4 格（64px）仍不可达，夹具据此断言。
+3. **双向 BFS**：节点是瓦片，边走一步或 Fan 落点；S 前向得 `reachable`，E 反向得 `canExit`。
+4. **语义红线**：`viable` 只表示“本算法确认能站住且能到 E”；找不到只能报“未覆盖”，
+   **不得写成“绝对不可通关”**。空中扫过的区域不进 viable。
+
+### 17.4 难度模型与门禁（当前实测）
+
+| 难度 | 普通坑宽 | 冲刺坑 | 高差（均值） | 最长平段 | 门禁 |
+| --- | --- | --- | --- | --- | --- |
+| 0.10 | 2 | 无 | 6.0 | 24 | — |
+| 0.30 | 3 | 无 | 8.9 | 24 | — |
+| 0.50 | 4 | 无 | 10.3 | 24 | — |
+| 0.70 | 5 | 无 | 11.4 | 24 | 高差 ≥8 |
+| 0.75–0.89 | 5–6 | 7–8 | ≥10 | ≤24 | 至少 1 个冲刺坑 |
+| 0.90–1.00 | 6 | 7–9 | 13.3（5.5 个） | 20 | 高差 ≥10、冲刺坑 ≥2、平段 ≤24 |
+
+压测结果（`npm run check:gen`，宽 240，每档 20 张）：生成 100/100、路线 100/100、门禁失败 0、结尾污染 0。
+1.0 抽样种子 42 / 1000 / 7：bot 零死亡、`routeOk=true`、推进 x≈3801（宽 240 = 3840px）。
+
+### 17.5 物理环境（全局关卡参数）
+
+`PhysicsEnv` 六个字段：`gravityX`、`gravityY`（默认 1600）、`windX`、`windY`、`airDrag`（1/s）、`timeScale`。
+
+- `GridPhysics`：`gravityY` 交给 `createWorld({ gravityPx })`；`gravityX` 直接写 `engine.gravity.x = gravityX / 1000`。
+- `Platformer`：空中施加风加速度与 `exp(-airDrag·dt)` 阻尼；终端速度/贴墙下滑按 `gravityY` 计算；冲刺帧恢复 `gravityY`。
+- `LevelData.physics?: Partial<PhysicsEnv>`；`parseLevel` 用 `normalizeEnv` 规范化；`LevelWorld` 把它传给 `GridPhysics` 与 `Platformer`。
+- 编辑器面板可改，非默认时保存会写出 `physics: {...}`；「恢复默认」回到旧手感。
+- 默认值必须严格等价旧手感，`check:physics` 的 45.5px 跳高/420 冲刺是回归闸门。
+
+### 17.6 已知限制（不得当成“不可通关”证据）
+
+- **移动平台**：路线图只把 `M/m` 标为 `needsTiming`，不参与静态可达；仿真也不含移动平台碰撞。
+- **加速带 `>` `<`**：路线图未建模，手画图若依赖加速带，路线可能显示“未覆盖”。
+- **弹跳板 `B`**：轨迹库里已有弹跳 Fan，但生成器不把弹跳链放进主线；手画图可能漏边。
+- **bot**：固定步长决策 + 死区规避，存在“人类能过、bot 过不了”的情况；bot 失败只作信息。
+- **浏览器实机**：路线叠加层与物理面板尚未做自动化截图验收（本机 Vite dev 可跑，但未在真实浏览器点验手感）。
+
+### 17.7 Roadmap
+
+**P3（下一步）**
+1. 移动平台真实计时仿真：把 `M/m` 的运动方程纳入 route-graph，节点升级为 `(tile, phase)`，边带时间戳；
+   或在 Fan 采样时叠加平台位置，生成“计时可达边”。
+2. 竖井 / 低天花板地形：`generator` 增加 shaft/lowCeiling 布局，路线图验证蹬墙跳与短跳。
+3. 加速带与弹跳板的路线语义：加速带作为水平初速修正，弹跳板补状态转换（落地→弹起）。
+
+**P4**
+1. Web Worker / 增量计算：大图编辑时只重算受影响区域，避免 450ms 防抖仍卡顿。
+2. 自动修复：对校验 warnings / 未覆盖终点给出最小改动建议（补平台、挪尖刺）。
+3. 代表路线：在 viable 集合上求一条“最稳路线”，编辑器可高亮播放。
+4. CI 指标：把高差/冲刺坑/平段/路线覆盖率写入 CI 报告，防止算法回退。
 
 ---
 

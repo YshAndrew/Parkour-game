@@ -3,6 +3,9 @@
  * 编辑器场景 / 试玩场景 / DOM 面板都订阅同一份状态。
  */
 
+import { DEFAULT_ENV } from '../core/physics-env.ts';
+import type { PhysicsEnv } from '../core/physics-env.ts';
+
 export type Theme = 'forest' | 'cave' | 'sky';
 
 export interface LevelMeta {
@@ -15,6 +18,8 @@ export interface LevelMeta {
 export interface EditorState {
   rows: string[];
   meta: LevelMeta;
+  /** 关卡级物理环境（全局参数：重力/风/阻力/时间倍率） */
+  physics: PhysicsEnv;
 }
 
 /** 新图默认模板（已通过 check:maps 的骨架） */
@@ -36,6 +41,7 @@ const defaultMeta = (): LevelMeta => ({
 export const editorState: EditorState = {
   rows: TEMPLATE_ROWS.map((r) => r),
   meta: defaultMeta(),
+  physics: { ...DEFAULT_ENV },
 };
 
 type Listener = () => void;
@@ -92,10 +98,23 @@ export function setMeta(patch: Partial<LevelMeta>) {
   notify();
 }
 
+/** 更新关卡物理环境（全局参数；undefined 字段保持原值） */
+export function setPhysics(patch: Partial<PhysicsEnv>) {
+  Object.assign(editorState.physics, patch);
+  notify();
+}
+
+/** 重置为默认物理环境 */
+export function resetPhysics() {
+  editorState.physics = { ...DEFAULT_ENV };
+  notify();
+}
+
 /** 重置为默认模板关卡 */
 export function newLevel() {
   editorState.rows = TEMPLATE_ROWS.map((r) => r);
   editorState.meta = defaultMeta();
+  editorState.physics = { ...DEFAULT_ENV };
   notify();
 }
 

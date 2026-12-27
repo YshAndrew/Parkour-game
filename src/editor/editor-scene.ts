@@ -6,9 +6,15 @@ import Phaser from 'phaser';
 import { TILE } from '../core/config.ts';
 import { getCell, setCell, snapshotForUndo, undo, width, height, subscribe } from './state.ts';
 import { tileColor } from './tile-painter.ts';
+import { hazardHitbox, isHazard } from '../core/tiles.ts';
+import type { RouteResult } from '../core/route-graph.ts';
 
 export class EditorScene extends Phaser.Scene {
   private gfx!: Phaser.GameObjects.Graphics;
+  /** 路线叠加层：绿=可站且能到 E，蓝=能到达但到不了 E，红=危险区 */
+  private routeGfx!: Phaser.GameObjects.Graphics;
+  private route: RouteResult | null = null;
+  private showRoute = true;
   private chars = new Map<string, Phaser.GameObjects.Text>();
   private cursor!: Phaser.GameObjects.Rectangle;
   private cam!: Phaser.Cameras.Scene2D.Camera;
@@ -32,6 +38,13 @@ export class EditorScene extends Phaser.Scene {
     this.events.emit('editor:tool', ch);
   }
 
+  /** 由 editor-main 在防抖后调用：传入路线结果与是否显示 */
+  setRoute(route: RouteResult | null, show: boolean) {
+    this.route = route;
+    this.showRoute = show;
+    this.drawRoute();
+  }
+
   create() {
     this.cam = this.cameras.main;
     this.cam.setBackgroundColor('#15252e');
@@ -39,6 +52,7 @@ export class EditorScene extends Phaser.Scene {
     this.updateBounds();
 
     this.gfx = this.add.graphics();
+    this.routeGfx = this.add.graphics().setDepth(2);
     this.cursor = this.add
       .rectangle(0, 0, TILE, TILE, 0xffffff, 0.16)
       .setStrokeStyle(1, 0xffffff, 0.9)
@@ -196,6 +210,7 @@ export class EditorScene extends Phaser.Scene {
   // ---------- 渲染 ----------
 
   update() {
+    if (this.showRoute) this.drawRoute();
     if (!this.dirty) return;
     this.dirty = false;
     this.redraw();
@@ -286,5 +301,46 @@ export class EditorScene extends Phaser.Scene {
       budget--;
     }
     if (remaining > 0) this.dirty = true;
+  }
+
+  /** 按相机视野裁剪绘制路线叠加层（整图逐格填色在大图上会爆帧） */
+  private drawRoute() {
+    const g = this.routeGfx;
+    g.clear();
+    const route = this.route;
+    if (!this.showRoute || !route) return;
+
+    const view = this.cam.worldView;
+    const x0 = Math.max(0, Math.floor(view.x / TILE) - 1);
+    const y0 = Math.max(0, Math.floor(view.y / TILE) - 1);
+    const x1 = Math.min(width() - 1, Math.ceil((view.x + view.width) / TILE));
+    const y1 = Math.min(height() - 1, Math.ceil((view.y + view.height) / TILE));
+
+    // 路线格：绿=viable，蓝=可达但回不了终点
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const i = y * route.width + x;
+        if (i < 0 || i >= route.viable.length) continue;
+        if (route.viable[i]) {
+          g.fillStyle(0x7ef29a, 0.26);
+          g.fillRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
+        } else if (route.reachable[i]) {
+          g.fillStyle(0x6fa8ff, 0.16);
+          g.fillRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
+        }
+      }
+    }
+
+    // 危险区（按角色体积膨胀后的真实命中盒）
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const ch = getCell(x, y);
+        if (!isHazard(ch)) continue;
+        const hb = hazardHitbox(ch, x, y);
+        if (!hb) continue;
+        g.fillStyle(0xff5a5a, 0.38);
+        g.fillRect(hb.x, hb.y, hb.w, hb.h);
+      }
+    }
   }
 }
