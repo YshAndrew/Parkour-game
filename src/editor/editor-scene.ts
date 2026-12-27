@@ -347,16 +347,31 @@ export class EditorScene extends Phaser.Scene {
       }
     }
 
-    // 代表路线（黄色折线 + 圆点）：只连可见范围内的点，避免整图逐点绘制
+    // 代表路线：实线＝走，虚线＝跳/落（直线连接会把跳跃画成“穿墙”，所以用虚线区分）
     if (this.mainPath.length > 1) {
       const pts = this.mainPath;
-      g.lineStyle(2, 0xffd54a, 0.9);
-      g.beginPath();
-      g.moveTo(pts[0].x * TILE + TILE / 2, pts[0].y * TILE + TILE / 2);
+      g.lineStyle(2, 0xffd54a, 0.95);
       for (let i = 1; i < pts.length; i++) {
-        g.lineTo(pts[i].x * TILE + TILE / 2, pts[i].y * TILE + TILE / 2);
+        const a = pts[i - 1];
+        const b = pts[i];
+        const ax = a.x * TILE + TILE / 2;
+        const ay = a.y * TILE + TILE / 2;
+        const bx = b.x * TILE + TILE / 2;
+        const by = b.y * TILE + TILE / 2;
+        const idx = b.y * route.width + b.x;
+        if (route.parentKind[idx] === 1) {
+          // 虚线：每段 6px 实线 + 6px 空隙
+          const len = Math.hypot(bx - ax, by - ay);
+          const steps = Math.max(1, Math.ceil(len / 12));
+          for (let k = 0; k < steps; k++) {
+            const t0 = k / steps;
+            const t1 = Math.min(1, (k + 0.5) / steps);
+            g.lineBetween(ax + (bx - ax) * t0, ay + (by - ay) * t0, ax + (bx - ax) * t1, ay + (by - ay) * t1);
+          }
+        } else {
+          g.lineBetween(ax, ay, bx, by);
+        }
       }
-      g.strokePath();
       g.fillStyle(0xffd54a, 1);
       for (const p of pts) {
         if (p.x < x0 - 1 || p.x > x1 + 1 || p.y < y0 - 1 || p.y > y1 + 1) continue;

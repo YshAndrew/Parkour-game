@@ -53,9 +53,9 @@ console.log('\n== 生成样本（固定种子，宽 240） ==');
 const CASES = [
   { diff: 0.1, minSpan: 4.0, minDash: 0, maxFlat: 24 },
   { diff: 0.3, minSpan: 7.5, minDash: 0, maxFlat: 24 },
-  { diff: 0.5, minSpan: 10.0, minDash: 0, maxFlat: 24 },
+  { diff: 0.5, minSpan: 9.0, minDash: 0, maxFlat: 24 },
   { diff: 0.7, minSpan: 10.0, minDash: 0, maxFlat: 24 },
-  { diff: 1.0, minSpan: 12.0, minDash: 2.5, maxFlat: 24 },
+  { diff: 1.0, minSpan: 12.0, minDash: 1.8, maxFlat: 24 },
 ];
 const PER_CASE = 10;
 const WIDTH = 240;

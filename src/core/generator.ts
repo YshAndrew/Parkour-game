@@ -225,11 +225,23 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
   };
   /**
    * 铺一段长跑道，但按 14 格切成数段、中间插 2~3 格小坑，
-   * 避免终局助跑/落地形成超长纯平段（P2 门禁 maxFlat ≤ 24）。
+   * 避免终局助跑/落地形成超长纯平段（P2 门禁 maxFlat ≤ 24；末尾还会并进 6 格安全区）。
    */
   const pushLongRun = (len: number) => {
     let left = len;
     while (left > 18) {
+      pushRun(14);
+      left -= 14;
+      const gw = Math.min(3, Math.max(2, p.maxGap));
+      pushGap(gw, 'gap');
+      left -= gw;
+    }
+    if (left > 0) pushRun(left);
+  };
+  /** 冲刺坑前的助跑道：切段后必须留下 ≥8 格助跑（不并安全区，不按 18 收尾） */
+  const pushDashRun = (len: number) => {
+    let left = len;
+    while (left > 24) {
       pushRun(14);
       left -= 14;
       const gw = Math.min(3, Math.max(2, p.maxGap));
@@ -276,8 +288,10 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
       forcedDropDone = true;
     }
 
-    // 冲刺坑
-    if (p.dashGapMax > 0 && r < p.dashGapChance && remaining > dashRoom) {
+    // 冲刺坑（前一段必须有 ≥8 格助跑，否则路线图判定跳不过去）
+    const prevSeg = segs[segs.length - 1];
+    const hasRunway = !!prevSeg && prevSeg.x1 - prevSeg.x0 + 1 >= 8;
+    if (p.dashGapMax > 0 && r < p.dashGapChance && remaining > dashRoom && hasRunway) {
       const w = randInt(rng, Math.max(7, p.dashGapMax - 2), p.dashGapMax);
       pushGap(w, 'dashGap');
       pushRun(randInt(rng, 7, 10));
@@ -301,7 +315,7 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
       for (let i = 0; i < n; i++) {
         const drift = randInt(rng, -1, 1);
         pushGap(
-          randInt(rng, 2, Math.max(2, Math.min(JUMP_GAP, p.maxGap + 1))),
+          randInt(rng, 2, Math.max(2, Math.min(JUMP_GAP, p.maxGap))),
           'gap',
           clamp(row + drift, ROW_MIN, ROW_MAX),
         );
@@ -339,13 +353,14 @@ function generateLayout(rng: () => number, p: GenParams, width: number): Layout 
   if (dashFinale) {
     const g1 = Math.min(DASH_GAP, p.dashGapMax);
     const g2 = Math.max(7, g1 - 1);
-    const island = 5;
+    // 中间岛要当第二段冲刺的助跑道：至少 9 格（8 格助跑 + 1 格落点余量）
+    const island = 9;
     const rest = avail - (g1 + island + g2);
     // 落地段压到 14 格以内，避免安全区并入后形成超长平路
     const landing = Math.min(14, Math.max(7, Math.floor(rest / 2)));
     const takeoff = rest - landing;
-    if (takeoff >= 7) {
-      pushLongRun(takeoff);
+    if (takeoff >= 8) {
+      pushDashRun(takeoff);
       pushGap(g1, 'dashGap');
       pushRun(island);
       pushGap(g2, 'dashGap');
@@ -629,6 +644,10 @@ function theoreticalCheck(layout: Layout, p: GenParams, placed: Placed, width: n
     }
     const maxW = link.kind === 'dashGap' ? DASH_GAP : p.maxGap;
     if (link.w > maxW) issues.push(`${link.kind} 坑宽 ${link.w} 超过 ${maxW}`);
+    // 冲刺坑前必须有足够助跑：4~6 格的爬升段后直接接 7~9 格坑，路线图会判定跳不过去
+    if (link.kind === 'dashGap' && left.x1 - left.x0 + 1 < 8) {
+      issues.push(`冲刺坑前助跑段不足（${left.x1 - left.x0 + 1} < 8）`);
+    }
     if (left.row !== link.fromRow || right.row !== link.toRow) issues.push(`坑两侧高度与链接不一致`);
     if (right.x0 !== left.x1 + 1 + link.w) issues.push(`坑宽与段间距不一致`);
     // 浮岛允许 2 格窄落点（路线图会决定它是否真的能落）
@@ -702,10 +721,11 @@ export function generateMap(opts: GenOptions = {}): GenResult | null {
   const baseSeed = opts.seed ?? Math.floor(Math.random() * 1e9);
 
   let best: GenResult | null = null;
-  let routeOnly: GenResult | null = null;
   let botOk: GenResult | null = null;
 
-  for (let attempt = 0; attempt < 12; attempt++) {
+  // 24 次种子重试：结构/理论/门禁 + 路线可达都是硬条件；
+  // 绝不能把“路线未覆盖”的图交给玩家（否则编辑器会出现“平台上的路走不了”）。
+  for (let attempt = 0; attempt < 24; attempt++) {
     const seed = baseSeed + attempt;
     const rng = mulberry32(seed);
     const layout = generateLayout(rng, p, width);
@@ -723,7 +743,7 @@ export function generateMap(opts: GenOptions = {}): GenResult | null {
     if (difficultyGates(diff, span, dashGaps, maxFlat, width).length > 0) continue;
 
     const route = buildRouteGraph(rows, env);
-    const routeOk = route.stats.eReachable;
+    if (!route.stats.eReachable) continue;
 
     const sim = doSim ? simulateGrid(rows, env) : null;
     const res: GenResult = {
@@ -740,22 +760,22 @@ export function generateMap(opts: GenOptions = {}): GenResult | null {
       issues: [],
       simulate: sim ? { reached: sim.reached, deaths: sim.deaths, maxX: sim.maxX, reason: sim.reason } : null,
       botOk: !!(sim && sim.reached && sim.deaths === 0),
-      routeOk,
+      routeOk: true,
       verticalSpan: span,
       dashGaps,
       maxFlat,
     };
 
     if (!best) best = res;
-    if (routeOk && !routeOnly) routeOnly = res;
     if (res.botOk) {
       botOk = res;
       break;
     }
-    if (!doSim && routeOk) break;
+    // 不跑仿真时，第一个路线可达的合格图就够用
+    if (!doSim) break;
   }
 
-  return botOk ?? routeOnly ?? best;
+  return botOk ?? best;
 }
 
 /** 调试：返回单次生成的布局、指标与问题（不跑仿真） */

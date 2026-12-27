@@ -63,9 +63,11 @@ export interface RouteResult {
   canExit: Uint8Array;
   /** reachable ∩ canExit：编辑器里的绿色路线格 */
   viable: Uint8Array;
-  /** 前向 BFS 父指针（-1 = 未访问），供 mainRoute 还原代表路线 */
+  /** 前向搜索父指针（-2 = 未访问），供 mainRoute 还原代表路线 */
   parent: Int32Array;
-  /** 前向 BFS 最先到达的终点种子格（-1 = 没找到）；即最短代表路线的终点 */
+  /** 父边类型：0 = 走一步，1 = 跳跃/下落/乘坐（代表路线画虚线用） */
+  parentKind: Uint8Array;
+  /** 前向搜索最先到达的终点种子格（-1 = 没找到）；即代价最小的代表路线终点 */
   target: number;
   stats: RouteStats;
 }
@@ -243,25 +245,34 @@ export function buildRouteGraph(rows: string[], env: PhysicsEnv = DEFAULT_ENV): 
   const viable = new Uint8Array(N);
 
   // ---------- 边 ----------
-  const adj: number[][] = Array.from({ length: N }, () => [] as number[]);
+  // 代表路线用带权最短路：走一步 1 分，跳跃/下落按跨度加分（鼓励贴地走，避免“最短路”乱飞）
+  interface Edge {
+    to: number;
+    cost: number;
+    /** 0 = 走，1 = 跳/落/乘坐（画虚线） */
+    kind: 0 | 1;
+  }
+  const adj: Edge[][] = Array.from({ length: N }, () => [] as Edge[]);
   const radj: number[][] = Array.from({ length: N }, () => [] as number[]);
   let edges = 0;
   let ledges = 0;
   let needsTiming = false;
-  const addEdge = (from: number, to: number) => {
+  const addEdge = (from: number, to: number, cost: number, kind: 0 | 1) => {
     if (from === to) return;
-    adj[from].push(to);
+    adj[from].push({ to, cost, kind });
     radj[to].push(from);
     edges++;
   };
+  /** 跳跃代价：跨度越大越贵，跨 1 格的台阶也比走路贵，保证能走就不跳 */
+  const jumpCost = (dx: number, dy: number) => 4 + Math.abs(dx) + Math.max(0, dy);
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       if (!stand(x, y)) continue;
       const from = y * width + x;
       // 走路：左右相邻可站立格
-      if (stand(x - 1, y)) addEdge(from, from - 1);
-      if (stand(x + 1, y)) addEdge(from, from + 1);
+      if (stand(x - 1, y)) addEdge(from, from - 1, 1, 0);
+      if (stand(x + 1, y)) addEdge(from, from + 1, 1, 0);
       // 跳跃 / 掉落 / 弹跳；高速 Fan 只在方向一致的加速带上启用
       const here = at(x, y);
       for (const fan of fans) {
@@ -270,14 +281,14 @@ export function buildRouteGraph(rows: string[], env: PhysicsEnv = DEFAULT_ENV): 
           if (!boosted) continue;
         }
         const land = traceEdge(fan, x, y, ctx);
-        if (land) addEdge(from, land.y * width + land.x);
+        if (land) addEdge(from, land.y * width + land.x, jumpCost(land.x - x, land.y - y), 1);
       }
     }
   }
   // 乘坐边：同一移动平台的各相位位置互通（玩家可在平台上等待/乘坐）
   for (const [a, b] of rideLinks) {
-    addEdge(a, b);
-    addEdge(b, a);
+    addEdge(a, b, 5, 1);
+    addEdge(b, a, 5, 1);
   }
   needsTiming = needsTiming || moverCount > 0;
 
@@ -336,28 +347,65 @@ export function buildRouteGraph(rows: string[], env: PhysicsEnv = DEFAULT_ENV): 
       }
     }
   };
-  // 前向 BFS 单独记录父指针（代表路线用）：-2 = 未访问，种子指向自己
+  // 前向最短路（Dijkstra）：走一步 1 分，跳跃/下落按跨度加分。
+  // 这样“代表路线”会贴着平台走，只在真正需要跨越时起跳，不会用一次长跳跳过整段平台。
   const parent = new Int32Array(N).fill(-2);
+  const parentKind = new Uint8Array(N);
+  const dist = new Float64Array(N).fill(Infinity);
   const exitSeedSet = new Set(exitSeeds);
   let target = -1;
   {
-    const queue: number[] = [];
-    for (const s of spawnSeeds) {
-      if (s >= 0 && s < N && parent[s] === -2) {
-        parent[s] = s;
-        reachable[s] = 1;
-        queue.push(s);
+    const heap: number[] = [];
+    const push = (v: number) => {
+      heap.push(v);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (dist[heap[p]] <= dist[heap[i]]) break;
+        [heap[p], heap[i]] = [heap[i], heap[p]];
+        i = p;
       }
+    };
+    const pop = (): number => {
+      const top = heap[0];
+      const last = heap.pop() as number;
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        for (;;) {
+          const l = i * 2 + 1;
+          const r = l + 1;
+          let m = i;
+          if (l < heap.length && dist[heap[l]] < dist[heap[m]]) m = l;
+          if (r < heap.length && dist[heap[r]] < dist[heap[m]]) m = r;
+          if (m === i) break;
+          [heap[m], heap[i]] = [heap[i], heap[m]];
+          i = m;
+        }
+      }
+      return top;
+    };
+    for (const s of spawnSeeds) {
+      if (s < 0 || s >= N || dist[s] === 0) continue;
+      dist[s] = 0;
+      parent[s] = s;
+      reachable[s] = 1;
+      push(s);
     }
-    for (let head = 0; head < queue.length; head++) {
-      const cur = queue[head];
-      // BFS 序即步数序：第一个出队的终点种子就是最短代表路线的终点
+    while (heap.length) {
+      const cur = pop();
+      const curDist = dist[cur];
+      // Dijkstra 出队序即代价序：第一个出队的终点种子就是代表路线终点
       if (target < 0 && exitSeedSet.has(cur)) target = cur;
-      for (const next of adj[cur]) {
-        if (parent[next] !== -2) continue;
-        parent[next] = cur;
-        reachable[next] = 1;
-        queue.push(next);
+      for (const e of adj[cur]) {
+        const nd = curDist + e.cost;
+        if (nd < dist[e.to] - 1e-9) {
+          dist[e.to] = nd;
+          parent[e.to] = cur;
+          parentKind[e.to] = e.kind;
+          reachable[e.to] = 1;
+          push(e.to);
+        }
       }
     }
   }
@@ -389,6 +437,7 @@ export function buildRouteGraph(rows: string[], env: PhysicsEnv = DEFAULT_ENV): 
     canExit,
     viable,
     parent,
+    parentKind,
     target,
     stats: {
       ledges,

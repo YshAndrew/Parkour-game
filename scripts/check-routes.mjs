@@ -126,6 +126,10 @@ for (const up of [3, 4]) {
   let outside = 0;
   for (const p of path) if (!r.viable[p.y * r.width + p.x]) outside++;
   ok('代表路线：所有点都在 viable 集合内', outside === 0, `${outside} 格越界`);
+  // 加权最短路：平地必须一路走过去，不能用长跳“跳过”整段平台
+  let jumps = 0;
+  for (let i = 1; i < path.length; i++) if (r.parentKind[path[i].y * r.width + path[i].x] === 1) jumps++;
+  ok('代表路线：平地全走不吃跳（贴地）', path.length >= 30 && jumps === 0, `${path.length} 格，跳跃 ${jumps} 次`);
 }
 {
   const r = buildRouteGraph(floatingExit());

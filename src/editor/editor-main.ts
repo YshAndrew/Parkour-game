@@ -187,10 +187,13 @@ function showRouteResult(r: RouteResult, show: boolean) {
   const timing = r.stats.needsTiming
     ? '<br/>⚠ 含移动平台：按 8 相位扫掠近似，落地相位需人工实机确认'
     : '';
+  const breakHint = r.stats.eReachable
+    ? ''
+    : '<br/>蓝格＝S 能到达的范围；绿格要求整条路线都能到 E，任意一处断开会全图无绿（蓝格停下的地方就是断点）';
   panel.className = r.stats.eReachable ? 'panel-box ok' : 'panel-box bad';
   panel.innerHTML = r.stats.eReachable
-    ? `✓ 找到 S→E 路线（黄线＝代表路线）<br/>${okMsg}${timing}`
-    : `⚠ 本算法未找到 S→E 路线（不代表绝对不可通关）<br/>${okMsg}${timing}`;
+    ? `✓ 找到 S→E 路线（黄线＝代表路线：实线走／虚线跳）<br/>${okMsg}${timing}`
+    : `⚠ 本算法未找到 S→E 路线（不代表绝对不可通关）<br/>${okMsg}${timing}${breakHint}`;
 }
 
 /** 惰性创建路线 Worker；任何异常都永久回退同步，避免每次请求都尝试 */
